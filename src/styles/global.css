@@ -191,7 +191,15 @@
   .card {
     @apply rounded-card border border-line bg-surface p-6 transition duration-200;
   }
-  .card-hover { @apply hover:-translate-y-0.5 hover:border-signal-500/50 hover:shadow-xl hover:shadow-ink-950/10; }
+  /* Shared hover for clickable/feature cards: soft green tint, solid green outline, lift and shadow (same feel as the home page tiles) */
+  .card-hover:hover, .card-hover:focus-visible {
+    transform: translateY(-3px);
+    border-color: var(--color-signal-500);
+    background-color: color-mix(in srgb, var(--color-signal-500) 7%, var(--color-surface));
+    box-shadow: 0 18px 34px -18px rgb(10 2 32 / .35), 0 0 0 1px color-mix(in srgb, var(--color-signal-500) 40%, transparent);
+  }
+  .card-hover .icon-tile { transition: background-color .3s ease; }
+  .card-hover:hover .icon-tile { background-color: color-mix(in srgb, var(--color-signal-500) 22%, transparent); }
 
   .icon-tile {
     @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-signal-500/10 text-accent ring-1 ring-signal-500/20;

@@ -41,7 +41,7 @@ export const nav: NavItem[] = [
       { label: 'PCB Design & Manufacturing', href: '/services#pcb', desc: 'Schematic to assembled boards' },
       { label: 'Embedded Systems Engineering', href: '/services#embedded', desc: 'Hardware, firmware, Linux' },
       { label: 'End-to-End Product Development', href: '/services#product', desc: 'Idea to production' },
-      { label: 'IoT & Intelligent Automation', href: '/services#iot', desc: 'Connected, smart systems' },
+      { label: 'IoT & AI Automation', href: '/services#iot', desc: 'Connected, smart systems' },
       { label: 'Engineering Talent Solutions', href: '/services#talent', desc: 'Specialist engineers' },
       { label: 'Engineering Capabilities', href: '/capabilities', desc: 'What we can build' },
     ],
@@ -96,7 +96,7 @@ export const whatWeDo = [
   { icon: 'Cpu', title: 'Electronic Hardware Development', href: '/services#product', text: 'Robust hardware architecture and circuit design for real-world products.' },
   { icon: 'Code', title: 'Embedded Systems & Firmware Engineering', href: '/services#embedded', text: 'Firmware, embedded Linux and hardware-software integration.' },
   { icon: 'Boxes', title: 'PCB Assembly & Component Sourcing', href: '/resources/bom-upload', text: 'Reliable assembly backed by component sourcing support.' },
-  { icon: 'Wifi', title: 'IoT & Intelligent Automation', href: '/services#iot', text: 'Connected devices, sensing, remote monitoring and smart control.' },
+  { icon: 'Wifi', title: 'IoT & AI Automation', href: '/services#iot', text: 'Connected devices, sensing, remote monitoring and smart control.' },
   { icon: 'Rocket', title: 'End-to-End Product Development', href: '/services#product', text: 'One partner from concept to production-ready product.' },
 ];
 
@@ -163,7 +163,7 @@ export const services = [
   {
     id: 'iot',
     icon: 'Wifi',
-    title: 'IoT & Intelligent Automation',
+    title: 'IoT & AI Automation',
     intro:
       'Develop connected products and intelligent systems that improve operational efficiency and enable real-time monitoring.',
     items: [
@@ -209,7 +209,7 @@ export const serviceOptions = [
   'PCB Assembly & Component Sourcing',
   'Embedded Systems Engineering',
   'End-to-End Product Development',
-  'IoT & Intelligent Automation',
+  'IoT & AI Automation',
   'Embedded Engineering Talent Solutions',
   'Products & Quotation',
   'Infrastructure Solutions',
@@ -217,15 +217,38 @@ export const serviceOptions = [
 ];
 
 // ---------- Industries ----------
-export const industries = [
-  { icon: 'Factory', title: 'Industrial Automation', text: 'Industrial controllers, monitoring systems and automation electronics.' },
-  { icon: 'Car', title: 'Automotive Electronics', text: 'Electronic control modules, embedded systems and automotive hardware.' },
-  { icon: 'Sprout', title: 'Agriculture & Smart Farming', text: 'Sensor-based monitoring, connected agriculture and intelligent control systems.' },
-  { icon: 'HeartPulse', title: 'Medical Electronics', text: 'Electronic hardware and embedded solutions for healthcare applications.' },
-  { icon: 'RadioTower', title: 'Telecommunications', text: 'Communication hardware, connectivity and electronic systems.' },
-  { icon: 'Bot', title: 'Robotics', text: 'Embedded controllers, robotic electronics and hardware integration.' },
-  { icon: 'Smartphone', title: 'Consumer Electronics', text: 'Customized electronic products, PCB development and embedded solutions.' },
-  { icon: 'Zap', title: 'Energy & Infrastructure', text: 'Intelligent monitoring, control systems and smart infrastructure solutions.' },
+// One list drives the home page tiles and the Industries page (tile i links to /industries#ind-i).
+// `services` = which service pages each industry typically draws on.
+type Rel = [string, string];
+const S = {
+  iot: ['IoT & AI Automation', '/services#iot'] as Rel,
+  emb: ['Embedded Systems', '/services#embedded'] as Rel,
+  pcb: ['PCB Design', '/services#pcb'] as Rel,
+  asm: ['PCB Assembly', '/services#pcb'] as Rel,
+  prod: ['Product Development', '/services#product'] as Rel,
+  light: ['Smart Lighting', '/infrastructure'] as Rel,
+};
+export const industries: { icon: string; title: string; text: string; services: Rel[] }[] = [
+  { icon: 'GraduationCap', title: 'Educational Institutes', text: 'Electronics project kits, lab hardware and embedded platforms for teaching and learning.', services: [S.emb, S.prod] },
+  { icon: 'Zap', title: 'Renewable Energy', text: 'Monitoring, control and power electronics for solar and other clean-energy systems.', services: [S.iot, S.light] },
+  { icon: 'Car', title: 'Automotive', text: 'Electronic control modules, embedded systems and automotive hardware.', services: [S.emb, S.pcb] },
+  { icon: 'Cog', title: 'Industrial Electronics', text: 'Industrial controllers, monitoring systems and automation electronics.', services: [S.iot, S.emb] },
+  { icon: 'BookOpen', title: 'Student', text: 'Prototype boards and guidance for student and final-year electronics projects.', services: [S.pcb, S.emb] },
+  { icon: 'RadioTower', title: 'Telecommunication', text: 'Communication hardware, connectivity and electronic systems.', services: [S.pcb, S.emb] },
+  { icon: 'Wrench', title: 'Hobbyist', text: 'Small-batch PCBs and assembly for makers and personal electronics projects.', services: [S.pcb, S.asm] },
+  { icon: 'Cloud', title: 'IoT', text: 'Connected devices, gateways and dashboards that work together.', services: [S.iot, S.emb] },
+  { icon: 'BrainCircuit', title: 'Artificial Intelligence', text: 'Edge hardware and embedded platforms that run intelligent, data-driven applications.', services: [S.iot, S.emb] },
+  { icon: 'FlaskConical', title: 'Research & Developments', text: 'Custom hardware and prototypes for laboratories and R&D teams.', services: [S.prod, S.pcb] },
+  { icon: 'TrainFront', title: 'Railways', text: 'Rugged electronics and monitoring systems for rail applications.', services: [S.emb, S.pcb] },
+  { icon: 'Plane', title: 'Aerospace', text: 'Precision electronic hardware and embedded systems for aerospace applications.', services: [S.emb, S.pcb] },
+  { icon: 'Shield', title: 'Defence', text: 'Reliable embedded electronics for defence applications, with confidentiality by default.', services: [S.emb, S.prod] },
+  { icon: 'Bot', title: 'Robotics', text: 'Embedded controllers, robotic electronics and hardware integration.', services: [S.emb, S.asm] },
+  { icon: 'Pill', title: 'Medical', text: 'Electronic hardware and embedded solutions for healthcare applications.', services: [S.prod, S.pcb] },
+  { icon: 'Cpu', title: 'Consumer Electronics', text: 'Customized electronic products, PCB development and embedded solutions.', services: [S.prod, S.asm] },
+  { icon: 'Sprout', title: 'Agriculture & Smart Farming', text: 'Sensor-based monitoring, connected agriculture and intelligent control systems.', services: [S.iot, S.prod] },
+  { icon: 'Ruler', title: 'Measurements', text: 'Sensing and instrumentation hardware for measurement and test applications.', services: [S.emb, S.pcb] },
+  { icon: 'Lightbulb', title: 'Lighting', text: 'Intelligent lighting hardware and centralized control, including smart street lighting.', services: [S.light, S.iot] },
+  { icon: 'IndianRupee', title: 'Trading', text: 'Component sourcing and BOM support for traders and distributors of electronics.', services: [S.asm, S.pcb] },
 ];
 
 // ---------- Capabilities ----------

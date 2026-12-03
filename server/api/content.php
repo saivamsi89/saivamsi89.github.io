@@ -6,6 +6,8 @@ header('Cache-Control: no-store');
 $c = read_json('content');
 echo json_encode([
     'showBuiltinSlides' => $c['showBuiltinSlides'] ?? true,
+    'builtin' => (object) ($c['builtin'] ?? []),
+    'video' => (object) ($c['video'] ?? []),
     'slides' => array_values($c['slides'] ?? []),
     'products' => array_values($c['products'] ?? []),
 ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

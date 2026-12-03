@@ -4,7 +4,7 @@ import { developmentProcess } from '@/data/site';
 
 const cards = [
   { n: '02', icon: 'Cpu', title: 'Embedded Systems & Firmware', text: 'Hardware, firmware and embedded Linux, integrated and debugged on real boards.', href: '/services#embedded', span: 'md:col-span-2 md:row-span-2', big: true },
-  { n: '03', icon: 'Wifi', title: 'IoT & Intelligent Automation', text: 'Connected devices, sensing, remote monitoring and smart control.', href: '/services#iot', span: 'md:col-span-2' },
+  { n: '03', icon: 'Wifi', title: 'IoT & AI Automation', text: 'Connected devices, sensing, remote monitoring and smart control.', href: '/services#iot', span: 'md:col-span-2' },
   { n: '04', icon: 'Boxes', title: 'PCB Assembly & Component Sourcing', text: 'Reliable assembly backed by sourcing support. Upload a BOM for a quote.', href: '/resources/bom-upload', span: 'md:col-span-2' },
   { n: '05', icon: 'CircuitBoard', title: 'Electronic Hardware Development', text: 'Robust hardware architecture and circuit design for real-world products.', href: '/services#product', span: 'md:col-span-2' },
 ];
@@ -34,7 +34,7 @@ const cards = [
       </a>
 
       {cards.map((c) => (
-        <a href={c.href} class:list={['tile fx trace group card relative flex flex-col overflow-hidden rounded-panel p-7', c.span]} data-reveal>
+        <a href={c.href} class:list={['tile fx gtile group card relative flex flex-col overflow-hidden rounded-panel p-7', c.span]} data-reveal>
           <Icon name={c.icon} class:list={['fx-mark absolute -right-6 -bottom-6 text-accent opacity-[0.07]', c.big ? 'size-52' : 'size-32']} strokeWidth={1} />
           <div class="relative flex items-start justify-between">
             <span class="fx-icon icon-tile size-12"><Icon name={c.icon} class="size-6" /></span>
@@ -47,15 +47,15 @@ const cards = [
       ))}
 
       <!-- End-to-end -->
-      <a href="/services#product" class="tile fx group relative overflow-hidden rounded-panel bg-gradient-to-br from-signal-400 to-signal-500 p-7 text-ink-950 md:col-span-6 sm:p-9" data-reveal>
+      <a href="/services#product" class="tile fx gtile group card relative overflow-hidden rounded-panel p-7 text-fg md:col-span-6 sm:p-9" data-reveal>
         <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div class="max-w-md">
             <p class="font-mono text-xs tracking-[0.18em] uppercase opacity-70">End-to-End Product Development</p>
-            <h3 class="mt-2 font-display text-3xl text-ink-950">One partner, idea to production.</h3>
+            <h3 class="mt-2 font-display text-3xl text-fg">One partner, idea to production.</h3>
           </div>
           <ol class="flex flex-wrap gap-2">
             {developmentProcess.map((s, i) => (
-              <li class="step rounded-full bg-ink-900/10 px-3 py-1.5 text-xs font-medium" style={`--i:${i}`}><span class="font-mono opacity-60">{i + 1}</span> {s}</li>
+              <li class="step rounded-full bg-fg/10 px-3 py-1.5 text-xs font-medium" style={`--i:${i}`}><span class="font-mono opacity-60">{i + 1}</span> {s}</li>
             ))}
           </ol>
         </div>
@@ -75,7 +75,12 @@ const cards = [
   .fx :global(.fx-arrow) { transition: transform .25s; }
   .fx:hover :global(.fx-arrow), .fx:focus-visible :global(.fx-arrow) { transform: translateX(7px); }
   .step { transition: transform .25s ease, background-color .25s; transition-delay: calc(var(--i) * 40ms); }
-  .fx:hover .step { transform: translateY(-4px); background: rgb(255 255 255 / .55); }
+  .fx:hover .step { transform: translateY(-4px); background: color-mix(in srgb, var(--color-signal-500) 16%, transparent); }
+  /* Same feel as the industry tiles: a soft tint, a solid green outline and a lift under the pointer */
+  .gtile { transition: transform .25s ease, box-shadow .3s ease, background-color .45s ease, border-color .45s ease; }
+  .gtile:hover, .gtile:focus-visible { background-color: color-mix(in srgb, var(--color-signal-500) 7%, var(--color-surface)); border-color: var(--color-signal-500); box-shadow: 0 18px 34px -18px rgb(10 2 32 / .35), 0 0 0 1px color-mix(in srgb, var(--color-signal-500) 40%, transparent); }
+  .gtile :global(.icon-tile) { transition: background-color .35s ease; }
+  .gtile:hover :global(.icon-tile), .gtile:focus-visible :global(.icon-tile) { background-color: color-mix(in srgb, var(--color-signal-500) 22%, transparent); }
   @media (prefers-reduced-motion: reduce) { .fx, .fx *, .step { transform: none !important; transition: none !important; } }
 </style>
 

@@ -1,0 +1,119 @@
+---
+// Original isometric illustration: a circuit board with floating components, a glowing network and
+// drifting labels. Pure SVG + CSS, no images. Decorative (aria-hidden); respects reduced motion.
+// Isometric helper: grid (x, y) and height z -> screen position.
+const U = 29, CX = 300, CY = 120;
+const P = (x: number, y: number, z = 0): [number, number] => [CX + (x - y) * 0.866 * U, CY + (x + y) * 0.5 * U - z * U];
+const pts = (a: [number, number][]) => a.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' ');
+
+type Box = { x: number; y: number; w: number; d: number; h: number; z?: number; top: string; left: string; right: string; pins?: string; fl?: number };
+const box = (b: Box) => {
+  const z0 = b.z ?? 0, z1 = z0 + b.h;
+  return {
+    ...b,
+    key: b.x + b.y,
+    ptop: pts([P(b.x, b.y, z1), P(b.x + b.w, b.y, z1), P(b.x + b.w, b.y + b.d, z1), P(b.x, b.y + b.d, z1)]),
+    pleft: pts([P(b.x, b.y + b.d, z1), P(b.x + b.w, b.y + b.d, z1), P(b.x + b.w, b.y + b.d, z0), P(b.x, b.y + b.d, z0)]),
+    pright: pts([P(b.x + b.w, b.y, z1), P(b.x + b.w, b.y + b.d, z1), P(b.x + b.w, b.y + b.d, z0), P(b.x + b.w, b.y, z0)]),
+  };
+};
+const board = box({ x: 0, y: 0, w: 10, d: 10, h: 0.7, top: '#24104f', left: '#0f0526', right: '#170838' });
+const parts = [
+  box({ x: 3.6, y: 3.6, w: 2.8, d: 2.8, h: 0.55, z: 0.7, top: '#15122b', left: '#0a0818', right: '#0e0b20', pins: '#aab', fl: 0 }),
+  box({ x: 7, y: 1.2, w: 1.6, d: 0.9, h: 0.4, z: 0.7, top: '#2d2a4a', left: '#1b1930', right: '#221f3a', pins: '#aab', fl: 1 }),
+  box({ x: 7, y: 2.7, w: 1.6, d: 0.9, h: 0.4, z: 0.7, top: '#2d2a4a', left: '#1b1930', right: '#221f3a', pins: '#aab', fl: 2 }),
+  box({ x: 1.2, y: 6.8, w: 1.5, d: 1.5, h: 0.5, z: 0.7, top: '#6d4cff', left: '#4a2fc0', right: '#5a3ce0', fl: 3 }),
+  box({ x: 7.2, y: 7.2, w: 1.8, d: 1.2, h: 0.5, z: 0.7, top: '#dfe3ee', left: '#9aa1b5', right: '#b9bfd0', fl: 4 }),
+  box({ x: 1.4, y: 1.2, w: 0.8, d: 1.6, h: 0.35, z: 0.7, top: '#3b82f6', left: '#2457b8', right: '#2f6ad8', fl: 5 }),
+  box({ x: 2.6, y: 1.2, w: 0.8, d: 1.6, h: 0.35, z: 0.7, top: '#3b82f6', left: '#2457b8', right: '#2f6ad8', fl: 6 }),
+  box({ x: 4.6, y: 8.6, w: 2.6, d: 0.9, h: 0.8, z: 0.7, top: '#1a1a24', left: '#0c0c12', right: '#13131b', fl: 7 }),
+].sort((a, b) => a.key - b.key);
+// cylinders (capacitors): grid x, y, radius, height, colours
+const caps = [
+  { x: 2.2, y: 4.6, r: 0.9, h: 1.7, c: '#f2b705', s: '#c48f00', fl: 8 },
+  { x: 5.6, y: 1.6, r: 0.8, h: 1.9, c: '#8b5cf6', s: '#6236c9', fl: 9 },
+  { x: 8.2, y: 5.2, r: 0.8, h: 1.6, c: '#f2b705', s: '#c48f00', fl: 10 },
+  { x: 8.6, y: 8.6, r: 0.7, h: 1.2, c: '#cfd2dc', s: '#8f95aa', fl: 11 },
+];
+// traces on the board (data-flow lines), in grid coordinates at board height
+const traces = [
+  [[5, 3.6], [5, 1.6], [6.2, 1.6]], [[6.4, 5], [8.2, 5], [8.2, 5.2]], [[5, 6.4], [5, 8.6]], [[3.6, 5], [2.2, 5], [2.2, 4.8]],
+  [[6.4, 4.2], [7.8, 4.2], [7.8, 2.9]], [[3.6, 4.2], [3, 4.2], [3, 2.8]], [[6, 6.4], [6, 7.6], [7.2, 7.6]],
+].map((t, i) => ({ pl: pts(t.map(([x, y]) => P(x, y, 0.72))), i }));
+// network backdrop
+const nodes: [number, number][] = [[70, 150], [130, 60], [230, 30], [370, 40], [480, 85], [545, 190], [520, 310], [440, 420], [300, 470], [160, 420], [85, 320], [210, 120], [400, 150], [470, 250]];
+const links = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 0], [1, 11], [3, 12], [5, 13], [11, 12], [12, 13], [10, 9]];
+const labels = [
+  { t: 'IoT', x: 30, y: 170, d: 0 }, { t: 'AI', x: 480, y: 100, d: 1 }, { t: 'Firmware', x: 450, y: 430, d: 2 }, { t: 'Sensors', x: 40, y: 430, d: 3 }, { t: '5G', x: 230, y: 40, d: 4 },
+];
+const ellipse = (x: number, y: number, r: number, z: number) => { const [cx, cy] = P(x, y, z); return { cx, cy, rx: r * U * 0.98, ry: r * U * 0.56 }; };
+const [bx, by] = P(5, 5, 0);
+---
+<svg viewBox="0 0 600 520" class="iso" role="img" aria-label="Illustration of a circuit board connected to a network" aria-hidden="true">
+  <defs>
+    <radialGradient id="iso-globe" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#0ac30d" stop-opacity=".16" /><stop offset="70%" stop-color="#0ac30d" stop-opacity=".07" /><stop offset="100%" stop-color="#0ac30d" stop-opacity="0" /></radialGradient>
+    <filter id="iso-blur" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="9" /></filter>
+  </defs>
+  <circle cx="300" cy="260" r="235" fill="url(#iso-globe)" />
+  <circle class="ring" cx="300" cy="260" r="248" fill="none" stroke="#0ac30d" stroke-opacity=".35" stroke-dasharray="3 9" />
+  <circle class="ring r2" cx="300" cy="260" r="205" fill="none" stroke="#7c3aed" stroke-opacity=".25" stroke-dasharray="2 12" />
+  <g stroke="#0ac30d" stroke-opacity=".28" stroke-width="1">
+    {links.map(([a, b]) => <line x1={nodes[a][0]} y1={nodes[a][1]} x2={nodes[b][0]} y2={nodes[b][1]} />)}
+  </g>
+  {nodes.map(([x, y], i) => (
+    <g class="node" style={`--d:${(i * 0.37).toFixed(2)}s`}><circle cx={x} cy={y} r="9" fill="#0ac30d" fill-opacity=".18" class="halo" /><circle cx={x} cy={y} r="4" fill="#0ac30d" /></g>
+  ))}
+
+  <ellipse cx={bx} cy={by + 172} rx="215" ry="38" fill="#10042a" opacity=".28" filter="url(#iso-blur)" />
+  <g class="board">
+    <polygon points={board.pleft} fill="#0f0526" />
+    <polygon points={board.pright} fill="#170838" />
+    <polygon points={board.ptop} fill="#24104f" stroke="#3a1d7a" stroke-width="1.5" />
+    {traces.map((t) => <polyline points={t.pl} fill="none" stroke="#0ac30d" stroke-opacity=".35" stroke-width="2.5" stroke-linejoin="round" />)}
+    {traces.map((t) => <polyline points={t.pl} fill="none" stroke="#7ee881" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="5 18" class="flow" style={`--d:${t.i * 0.4}s`} />)}
+    {/* gold edge connector */}
+    <polygon points={pts([P(1.5, 10, 0.7), P(4, 10, 0.7), P(4, 10, 0.2), P(1.5, 10, 0.2)])} fill="#d8a516" />
+    {parts.map((p) => (
+      <g class="part" style={`--d:${(p.fl! * 0.31).toFixed(2)}s`}>
+        <polygon points={p.pleft} style={`fill:${p.left}`} /><polygon points={p.pright} style={`fill:${p.right}`} /><polygon points={p.ptop} style={`fill:${p.top}`} />
+      </g>
+    ))}
+    {caps.map((c) => {
+      const b = ellipse(c.x, c.y, c.r, 0.7), t = ellipse(c.x, c.y, c.r, 0.7 + c.h);
+      return (
+        <g class="part" style={`--d:${(c.fl * 0.31).toFixed(2)}s`}>
+          <ellipse cx={b.cx} cy={b.cy} rx={b.rx} ry={b.ry} fill={c.s} />
+          <rect x={b.cx - b.rx} y={t.cy} width={b.rx * 2} height={b.cy - t.cy} fill={c.s} />
+          <ellipse cx={t.cx} cy={t.cy} rx={t.rx} ry={t.ry} fill={c.c} />
+        </g>
+      );
+    })}
+    <g class="cpu"><text x={P(5, 5, 1.25)[0]} y={P(5, 5, 1.25)[1] + 4} text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#7ee881" transform={`skewY(0)`}>CPU</text></g>
+  </g>
+  {labels.map((l) => (
+    <g class="tag" style={`--d:${l.d * 0.8}s`}>
+      <rect x={l.x - 6} y={l.y - 18} width={l.t.length * 8.5 + 24} height="28" rx="14" fill="#10042a" fill-opacity=".92" stroke="#0ac30d" stroke-opacity=".6" />
+      <circle cx={l.x + 8} cy={l.y - 4} r="3.5" fill="#0ac30d" />
+      <text x={l.x + 18} y={l.y} font-family="sans-serif" font-size="13" font-weight="600" fill="#ffffff">{l.t}</text>
+    </g>
+  ))}
+</svg>
+<style>
+  .iso { width: 100%; height: auto; overflow: visible; }
+  .ring { transform-origin: 300px 260px; animation: iso-spin 60s linear infinite; }
+  .ring.r2 { animation-duration: 90s; animation-direction: reverse; }
+  .node .halo { transform-box: fill-box; transform-origin: center; animation: iso-pulse 2.8s ease-in-out infinite; animation-delay: var(--d); }
+  .part { animation: iso-float 4.5s ease-in-out infinite; animation-delay: var(--d); }
+  .board { animation: iso-board 7s ease-in-out infinite; }
+  .flow { animation: iso-flow 1.6s linear infinite; animation-delay: var(--d); }
+  .cpu { animation: iso-glow 2.4s ease-in-out infinite; }
+  .tag { animation: iso-drift 6s ease-in-out infinite; animation-delay: var(--d); }
+  @keyframes iso-spin { to { transform: rotate(360deg); } }
+  @keyframes iso-pulse { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(2.4); opacity: 0; } }
+  @keyframes iso-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  @keyframes iso-board { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  @keyframes iso-flow { to { stroke-dashoffset: -23; } }
+  @keyframes iso-glow { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+  @keyframes iso-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(0, -9px); } }
+  @media (prefers-reduced-motion: reduce) { .ring, .node .halo, .part, .board, .flow, .cpu, .tag { animation: none !important; } }
+</style>

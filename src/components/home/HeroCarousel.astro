@@ -15,12 +15,16 @@ const DURATION = 6500;
         const Heading = i === 0 ? 'h1' : 'h2';
         return (
           <div class:list={['slide relative isolate w-full shrink-0', i === 0 && 'is-active']} style={`background: var(--grad-${s.bg})`}
-            role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}: ${s.tab}`} data-slide={i} inert={i === 0 ? undefined : true}>
+            role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}: ${s.tab}`} data-slide={i} data-id={s.id} inert={i === 0 ? undefined : true}>
             <div class="bg-grid absolute inset-0 -z-10 opacity-25" aria-hidden="true"></div>
             {s.photo && (
               <div class="slide-photo absolute inset-y-0 right-0 -z-10 hidden w-[74%] lg:block" aria-hidden="true">
                 <Image src={heroPhoto(s.photo)!} alt="" widths={[960, 1440, 1920]} sizes="74vw" loading={i === 0 ? 'eager' : 'lazy'} class="size-full object-cover" style={`object-position:${s.focus ?? 'center'}`} />
+                {s.video && <video class="hero-video absolute inset-0 size-full object-cover" src={s.video} muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video>}
               </div>
+            )}
+            {!s.photo && (
+              <div class="slide-photo ovr absolute inset-y-0 right-0 -z-10 hidden w-[74%]" aria-hidden="true"><img alt="" class="size-full object-cover" /></div>
             )}
             <div class="container-x slide-inner grid items-center gap-8 lg:grid-cols-12">
               <div class="slide-copy lg:col-span-6">
@@ -88,8 +92,6 @@ const DURATION = 6500;
     </div>
   </div>
 
-  <button type="button" class="hero-prev ctrl-btn absolute top-1/2 left-4 hidden size-11 -translate-y-1/2 lg:inline-flex xl:left-6" aria-label="Previous slide"><Icon name="ChevronLeft" class="size-5" /></button>
-  <button type="button" class="hero-next ctrl-btn absolute top-1/2 right-4 hidden size-11 -translate-y-1/2 lg:inline-flex xl:right-6" aria-label="Next slide"><Icon name="ChevronRight" class="size-5" /></button>
 </section>
 
 <style>
@@ -101,6 +103,8 @@ const DURATION = 6500;
   /* Photo slides: the image fades into the slide's gradient from the left and the bottom */
   .slide-photo { mask-image: linear-gradient(to right, transparent 0%, black 46%); }
   .slide-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(10 2 32 / .25), rgb(10 2 32 / .1) 45%, rgb(10 2 32 / .85)); }
+  .hero-video { opacity: 0; transition: opacity 1s ease; }
+  .hero-video.is-playing { opacity: 1; }
   .slide-art { height: 18rem; }
   @media (min-width: 640px) { .slide-art { height: 24rem; } }
   @media (min-width: 1024px) {
@@ -116,6 +120,18 @@ const DURATION = 6500;
   .slide.is-active .slide-copy > :nth-child(2) { transition-delay: .25s; }
   .slide.is-active .slide-copy > :nth-child(3) { transition-delay: .35s; }
   .slide.is-active .slide-copy > :nth-child(4) { transition-delay: .45s; }
+  /* bullets build in one by one, the photo settles with a slow zoom */
+  .slide-copy li { opacity: 0; transform: translateX(-14px); transition: opacity .5s ease, transform .5s ease; }
+  .slide.is-active .slide-copy li { opacity: 1; transform: none; }
+  .slide.is-active .slide-copy li:nth-child(1) { transition-delay: .55s; }
+  .slide.is-active .slide-copy li:nth-child(2) { transition-delay: .7s; }
+  .slide.is-active .slide-copy li:nth-child(3) { transition-delay: .85s; }
+  .slide.is-active .slide-copy li:nth-child(4) { transition-delay: 1s; }
+  .slide-photo img, .slide-art img { transform: scale(1.12); }
+  .slide.is-active .slide-photo img, .slide.is-active .slide-art img { animation: hero-zoom 9s cubic-bezier(.2,.6,.2,1) forwards; }
+  @keyframes hero-zoom { from { transform: scale(1.12); } to { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .slide-photo img, .slide-art img { transform: none; animation: none !important; } .slide-copy li { opacity: 1; transform: none; } }
+  :global(html:not(.js)) .slide-copy li { opacity: 1; transform: none; }
   :global(html:not(.js)) .slide-copy > * { opacity: 1; transform: none; }
 
   /* controls */
@@ -123,7 +139,6 @@ const DURATION = 6500;
     background: rgb(10 2 32 / .35); color: var(--color-fg); backdrop-filter: blur(6px); transition: background .2s, border-color .2s, color .2s; }
   .ctrl-btn:hover { background: rgb(255 255 255 / .15); }
   .ctrl-btn[hidden] { display: none; }
-  @media (max-width: 1023px) { .hero-prev, .hero-next { display: none; } }
   .seg { background: rgb(255 255 255 / .25); }
   .bar { background: var(--color-fg); transform: scaleX(0); transform-origin: left; }
   .hero-tab[aria-selected='true'] .bar { animation: hero-progress var(--dur, 6500ms) linear forwards; }
@@ -137,13 +152,57 @@ const DURATION = 6500;
 <script>
   import { loadContent, safeImage, safeLink, type DynContent } from '@/lib/dynamic';
 
+  let tabTemplate: HTMLElement;
+
+  /** Dashboard settings for the built-in banners: replace a banner's photo, or hide it. */
+  /** A muted background video plays only on desktop, only while its slide is showing, and never with reduced motion or Save-Data. */
+  function setupHeroVideos(hero: HTMLElement) {
+    const vids = [...hero.querySelectorAll<HTMLVideoElement>('video.hero-video')];
+    if (!vids.length || matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(min-width: 1024px)').matches || (navigator as any).connection?.saveData) return;
+    const sync = () => vids.forEach((v) => {
+      const on = !!v.closest('.slide')?.classList.contains('is-active') && !hero.classList.contains('is-paused');
+      if (on) { v.preload = 'auto'; v.play().then(() => v.classList.add('is-playing')).catch(() => {}); } else v.pause();
+    });
+    new MutationObserver(sync).observe(hero, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    sync();
+  }
+
+  function applyBuiltin(hero: HTMLElement, content: DynContent | null) {
+    const list = hero.querySelector('[role=tablist]')!;
+    const slides = [...hero.querySelectorAll<HTMLElement>('.track > .slide')];
+    const tabs = [...list.querySelectorAll<HTMLElement>('.hero-tab')];
+    tabTemplate = tabs[0].cloneNode(true) as HTMLElement; // kept in case every original is hidden
+    // never leave the banner empty: hiding every original only applies when you added banners of your own
+    const own = (content?.slides ?? []).some((d) => safeImage(d.image));
+    const hideAll = slides.every((sl) => content?.builtin?.[sl.dataset.id ?? '']?.hidden) && !own;
+    slides.forEach((slide, i) => {
+      const set = content?.builtin?.[slide.dataset.id ?? ''];
+      if (!set) return;
+      const img = safeImage(set.image ?? '');
+      if (img) {
+        slide.querySelector('video.hero-video')?.remove(); // a photo chosen in the dashboard replaces the video
+        const el = slide.querySelector<HTMLImageElement>('.slide-photo img');
+        if (el) { el.removeAttribute('srcset'); el.removeAttribute('sizes'); el.src = img; el.loading = 'eager'; }
+        const ovr = slide.querySelector('.slide-photo.ovr');
+        if (ovr) { ovr.classList.add('lg:block'); slide.querySelector<HTMLElement>('.slide-art')?.classList.add('lg:hidden'); }
+        const small = slide.querySelector<HTMLImageElement>('.slide-art img');
+        if (small) { small.removeAttribute('srcset'); small.removeAttribute('sizes'); small.src = img; }
+      }
+      if (set.hidden && !hideAll) { slide.remove(); tabs[i]?.remove(); }
+    });
+    const left = [...hero.querySelectorAll<HTMLElement>('.track > .slide')];
+    if (!left.length) return;
+    left.forEach((s, i) => { s.dataset.slide = String(i); s.classList.toggle('is-active', i === 0); s.inert = i !== 0; });
+    list.querySelectorAll<HTMLElement>('.hero-tab').forEach((t, i) => { t.dataset.go = String(i); t.setAttribute('aria-selected', String(i === 0)); });
+  }
+
   /** Add banners uploaded in the dashboard (and optionally drop the built-in ones). */
   function addDashboardSlides(hero: HTMLElement, content: DynContent | null) {
     const items = (content?.slides ?? []).filter((s) => safeImage(s.image));
     if (!items.length) return;
     const track = hero.querySelector('.track')!, list = hero.querySelector('[role=tablist]')!;
     const tpl = hero.querySelector<HTMLTemplateElement>('#hero-template')!;
-    const tabTpl = list.querySelector('.hero-tab')!.cloneNode(true) as HTMLElement;
+    const tabTpl = tabTemplate;
     if (!content!.showBuiltinSlides) { track.replaceChildren(); list.replaceChildren(); }
     items.forEach((d) => {
       const el = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
@@ -175,6 +234,8 @@ const DURATION = 6500;
 
   const hero = document.querySelector<HTMLElement>('.hero');
   if (hero) loadContent().then((content) => {
+    applyBuiltin(hero, content);
+    setupHeroVideos(hero);
     addDashboardSlides(hero, content);
     const track = hero.querySelector<HTMLElement>('.track')!;
     const slides = [...hero.querySelectorAll<HTMLElement>('.slide')];
@@ -238,8 +299,6 @@ const DURATION = 6500;
       if (!hero.classList.contains('is-hovering')) return;
       hoverPaused = false; hero.classList.remove('is-hovering'); schedule();
     });
-    hero.querySelector('.hero-next')!.addEventListener('click', () => go(index + 1));
-    hero.querySelector('.hero-prev')!.addEventListener('click', () => go(real() - 1));
     pauseBtn.addEventListener('click', () => {
       userPaused = !userPaused;
       hero.classList.toggle('is-held', userPaused);

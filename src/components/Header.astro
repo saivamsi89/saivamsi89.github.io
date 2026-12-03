@@ -1,7 +1,6 @@
 ---
 import Logo from './Logo.astro';
 import Icon from './Icon.astro';
-import AnnouncementBar from './AnnouncementBar.astro';
 import { nav as allNav } from '@/data/site';
 import { getCaseStudies, getTeam } from '@/lib/content';
 // Hide links to sections that have no published content yet.
@@ -16,7 +15,6 @@ const activeHref = nav.map((i) => i.href).filter(matches).sort((a, b) => b.lengt
 const isActive = (href: string) => href === activeHref;
 ---
 <header id="site-header" class="fixed inset-x-0 top-0 z-50 transition-colors duration-300" data-scrolled="false">
-  <AnnouncementBar />
   <div class="container-x flex h-18 items-center justify-between gap-6">
     <a href="/" class="logo-link">
       <Logo />

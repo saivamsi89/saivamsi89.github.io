@@ -13,8 +13,8 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
-      // hide the moving ticker; render off-screen content at its true size for a stable full-page capture
-      await page.addStyleTag({ content: '#announce { display: none !important; } .cv-auto, .slide { content-visibility: visible !important; }' });
+      // render off-screen content at its true size for a stable full-page capture
+      await page.addStyleTag({ content: '.cv-auto, .slide { content-visibility: visible !important; } .why-list .why, .why-list .why-icon { opacity: 1 !important; transform: none !important; }' });
       const name = `${path.replace(/\//g, '_') || 'home'}-${scheme}.png`.replace(/^_+/, '') || `home-${scheme}.png`;
       await expect(page).toHaveScreenshot(name === `-${scheme}.png` ? `home-${scheme}.png` : name, {
         fullPage: true,

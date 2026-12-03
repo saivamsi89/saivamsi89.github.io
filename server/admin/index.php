@@ -16,6 +16,11 @@ function flash(string $msg, bool $ok = true): void { $_SESSION['flash'] = [$msg,
 function go(string $tab = 'banners'): void { header('Location: ./?tab=' . urlencode($tab)); exit; }
 function token(): string { return $_SESSION['csrf'] ??= bin2hex(random_bytes(32)); }
 function csrf(): string { return '<input type="hidden" name="csrf" value="' . token() . '">'; }
+/** The banners that ship with the website (list generated at build time from src/data/home.ts). */
+function builtin_slides(): array {
+    $d = json_decode((string) @file_get_contents(__DIR__ . '/../builtin-slides.json'), true);
+    return is_array($d) ? $d : [];
+}
 function field(string $k, int $max = 200): string { return one_line((string) ($_POST[$k] ?? ''), $max); }
 
 /** Links must stay on this site (/path) or be https. */
@@ -45,6 +50,24 @@ function save_image(string $key): ?string {
     if (!$ok) throw new RuntimeException('Could not save the image. Check that the uploads folder is writable.');
     @chmod(UPLOAD_DIR . "/$name", 0644);
     return "/uploads/$name";
+}
+/** Validate an uploaded video by its file signature (MP4 or WebM) and store it under a random name. */
+function save_video(string $key): ?string {
+    $u = $_FILES[$key] ?? null;
+    if (!$u || is_array($u['error']) || $u['error'] === UPLOAD_ERR_NO_FILE) return null;
+    if ($u['error'] === UPLOAD_ERR_INI_SIZE || $u['error'] === UPLOAD_ERR_FORM_SIZE || $u['size'] > 100 * 1024 * 1024) throw new RuntimeException('That video is too large. Please compress it to under 100 MB (ideally under 40 MB).');
+    if ($u['error'] !== UPLOAD_ERR_OK) throw new RuntimeException('Upload failed. Please try again.');
+    $head = (string) file_get_contents($u['tmp_name'], false, null, 0, 12);
+    $ext = substr($head, 4, 4) === 'ftyp' ? 'mp4' : (str_starts_with($head, "\x1A\x45\xDF\xA3") ? 'webm' : '');
+    if ($ext === '') throw new RuntimeException('Please upload an MP4 or WebM video.');
+    ensure_dirs();
+    $name = bin2hex(random_bytes(12)) . ".$ext";
+    if (!move_uploaded_file($u['tmp_name'], UPLOAD_DIR . "/$name")) throw new RuntimeException('Could not save the video. Check that the uploads folder is writable.');
+    @chmod(UPLOAD_DIR . "/$name", 0644);
+    return "/uploads/$name";
+}
+function drop_video(?string $path): void {
+    if ($path && preg_match('~^/uploads/([a-f0-9]{24}\.(mp4|webm))$~', $path, $m)) @unlink(UPLOAD_DIR . '/' . $m[1]);
 }
 function drop_image(?string $path): void {
     if ($path && preg_match('~^/uploads/([a-f0-9]{24}\.(webp|jpg))$~', $path, $m)) @unlink(UPLOAD_DIR . '/' . $m[1]);
@@ -123,9 +146,41 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             });
             drop_image($old);
             flash($action === 'delete' ? 'Deleted.' : 'Saved. The website shows it now.');
-        } elseif ($action === 'builtin') {
-            update_json('content', function (array $c) { $c['showBuiltinSlides'] = !empty($_POST['show']); return $c; });
-            flash('Saved.');
+        } elseif ($action === 'builtin_slide') {
+            $id = field('id', 32);
+            if (!in_array($id, array_column(builtin_slides(), 'id'), true)) throw new RuntimeException('Unknown banner.');
+            $new = save_image('image');
+            $old = null;
+            update_json('content', function (array $c) use ($id, $new, &$old) {
+                $b = $c['builtin'][$id] ?? [];
+                if ($new) { $old = $b['image'] ?? null; $b['image'] = $new; }
+                if (!empty($_POST['reset']) && !empty($b['image'])) { $old = $b['image']; unset($b['image']); }
+                $b['hidden'] = empty($_POST['show']);
+                $c['builtin'][$id] = $b;
+                return $c;
+            });
+            drop_image($old);
+            flash(!empty($_POST['reset']) ? 'Original photo restored.' : ($new ? 'New photo saved. The website shows it now.' : 'Saved.'));
+        } elseif ($action === 'video_save' || $action === 'video_delete') {
+            $tab = 'video';
+            $new = $action === 'video_save' ? save_video('video') : null;
+            $old = null;
+            update_json('content', function (array $c) use ($action, $new, &$old) {
+                $v = $c['video'] ?? [];
+                if ($action === 'video_delete') { $old = $v['file'] ?? null; unset($c['video']); return $c; }
+                if ($new) { $old = $v['file'] ?? null; $v['file'] = $new; }
+                if (empty($v['file'])) throw new RuntimeException('Please choose a video file.');
+                $v['label'] = field('label', 50);
+                $v['title'] = field('title', 100);
+                $v['button'] = field('button', 40);
+                $v['text'] = mb_substr(trim((string) ($_POST['text'] ?? '')), 0, 1500);
+                $v['hidden'] = empty($_POST['show']);
+                if ($v['title'] === '') throw new RuntimeException('Please enter a heading for the video.');
+                $c['video'] = $v;
+                return $c;
+            });
+            drop_video($old);
+            flash($action === 'video_delete' ? 'Video removed from the website.' : 'Saved. The video is on the home page now.');
         } elseif ($action === 'settings') {
             $tab = 'settings';
             $mail = field('notify_email', 254);
@@ -185,7 +240,7 @@ if ($authed && isset($_GET['export'])) {
     exit;
 }
 
-$tab = in_array($_GET['tab'] ?? '', ['banners', 'products', 'enquiries', 'settings'], true) ? $_GET['tab'] : 'banners';
+$tab = in_array($_GET['tab'] ?? '', ['banners', 'video', 'products', 'enquiries', 'settings'], true) ? $_GET['tab'] : 'banners';
 $content = read_json('content');
 $msg = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
@@ -217,6 +272,7 @@ function item_list(string $kind, array $items): void {
     <article class="card item">
       <img src="<?= e($it['image']) ?>" alt="">
       <div class="grow">
+        <?php if ($kind === 'slides'): ?><p class="muted" style="margin:0">BANNER <?= count(builtin_slides()) + $i + 1 ?></p><?php endif ?>
         <h3><?= e($kind === 'slides' ? trim($it['title'] . ' ' . $it['accent']) : $it['name']) ?></h3>
         <details><summary>Edit</summary><?php item_form($kind, $it) ?></details>
       </div>
@@ -252,6 +308,7 @@ function item_list(string $kind, array $items): void {
   button { padding:9px 16px; border:1px solid #999; background:#fff; cursor:pointer; font:600 13px system-ui; } button.primary { background:var(--red); border-color:var(--red); color:#fff; }
   .danger { color:var(--red); } summary { cursor:pointer; font-weight:600; font-size:13px; }
   .item { display:flex; gap:14px; align-items:flex-start; } .item img { width:150px; height:96px; object-fit:cover; background:#eee; } .grow { flex:1; min-width:0; } .item h3 { margin:0 0 6px; font-size:16px; }
+  .muted { color:#555; font-size:14px; max-width:820px; } .item .grid { margin-top:8px; }
   .tools { display:flex; gap:6px; align-items:flex-start; flex-wrap:wrap; }
   .msg { padding:12px 14px; margin-bottom:12px; background:#e7f7ec; border:1px solid #9fd5b0; } .msg.bad { background:#fdeaec; border-color:#f0aab2; }
   .scroll { overflow-x:auto; } dl { display:grid; grid-template-columns:max-content 1fr; gap:2px 14px; margin:8px 0; } dt { color:#666; } dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -281,15 +338,51 @@ function item_list(string $kind, array $items): void {
       <label>Password<input type="password" name="password" required autofocus autocomplete="current-password"></label>
       <p><button class="primary">Sign in</button></p></form></div>
 <?php else: ?>
-  <nav><?php foreach (['banners' => 'Scrolling banners', 'products' => 'Products', 'enquiries' => 'Enquiries & emails', 'settings' => 'Settings'] as $k => $label): ?><a class="<?= $tab === $k ? 'on' : '' ?>" href="?tab=<?= $k ?>"><?= $label ?></a><?php endforeach ?></nav>
+  <nav><?php foreach (['banners' => 'Scrolling banners', 'video' => 'Home video', 'products' => 'Products', 'enquiries' => 'Enquiries & emails', 'settings' => 'Settings'] as $k => $label): ?><a class="<?= $tab === $k ? 'on' : '' ?>" href="?tab=<?= $k ?>"><?= $label ?></a><?php endforeach ?></nav>
 
   <?php if ($tab === 'banners'): ?>
-    <div class="card"><h2>Add a scrolling banner</h2><?php item_form('slides') ?></div>
-    <div class="card"><form method="post"><?= csrf() ?><input type="hidden" name="action" value="builtin">
-      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="show" value="1" style="width:auto;margin:0" <?= ($content['showBuiltinSlides'] ?? true) ? 'checked' : '' ?>>Also show the original five banners</label>
-      <small>If unticked, only your banners appear (the originals return if you have none).</small><p><button>Save</button></p></form></div>
-    <h2>Your banners (<?= count($content['slides'] ?? []) ?>)</h2>
-    <?php item_list('slides', array_values($content['slides'] ?? [])) ?>
+    <?php $built = builtin_slides(); $ov = $content['builtin'] ?? []; $nb = count($built); ?>
+    <h2>Banners already on your website (<?= $nb ?>)</h2>
+    <p class="muted">These rotate on the home page in this order. Each banner keeps its own headline: change the photo shown <strong>behind that headline</strong> below.
+      Best photo: landscape, at least 2000 px wide, main subject on the <strong>right</strong> (the left side carries the text). JPG, PNG or WebP, max 10 MB.</p>
+    <?php foreach ($built as $b): $set = $ov[$b['id']] ?? []; $img = $set['image'] ?? ''; $shown = $img ?: ($b['photo'] ?? ''); ?>
+    <article class="card item">
+      <div style="width:210px;flex:none">
+        <?php if ($shown): ?><img src="<?= e($shown) ?>" alt="" style="width:210px;height:130px"><?php else: ?><div style="width:210px;height:130px;background:#12053a;color:#fff;display:grid;place-items:center;text-align:center;font-size:13px;padding:8px">Illustration<br>(no photo yet)</div><?php endif ?>
+        <small><?= $img ? 'Your photo' : ($shown ? 'Original photo' : 'Original artwork') ?></small>
+      </div>
+      <div class="grow">
+        <p class="muted" style="margin:0">BANNER <?= (int) $b['n'] ?> OF <?= $nb ?></p>
+        <h3><?= e($b['title']) ?><br><span style="color:var(--red)"><?= e($b['accent']) ?></span></h3>
+        <form method="post" enctype="multipart/form-data" class="grid">
+          <?= csrf() ?><input type="hidden" name="action" value="builtin_slide"><input type="hidden" name="id" value="<?= e($b['id']) ?>">
+          <label class="wide">Photo for Banner <?= (int) $b['n'] ?> (“<?= e(trim($b['title'] . ' ' . $b['accent'])) ?>”)<input type="file" name="image" accept="image/jpeg,image/png,image/webp"><small>Choose a file only if you want to replace the photo shown now.</small></label>
+          <label class="wide" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="show" value="1" style="width:auto;margin:0" <?= empty($set['hidden']) ? 'checked' : '' ?>>Show this banner on the website</label>
+          <div class="wide"><button class="primary">Save Banner <?= (int) $b['n'] ?></button>
+          <?php if ($img): ?> <button name="reset" value="1" title="Go back to the original photo">Restore original photo</button><?php endif ?></div>
+        </form>
+      </div>
+    </article>
+    <?php endforeach ?>
+
+  <?php elseif ($tab === 'video'): $v = $content['video'] ?? []; ?>
+    <h2>Video section on the home page (“See how we build”)</h2>
+    <p class="muted">This controls the dark video section on the home page, <strong>below the “What we do” cards</strong>. Everything you fill in replaces the built-in showreel: the small label, the heading, the text beside the video and the button. Visitors press play; it never starts with sound by itself.
+      Use an <strong>MP4 (H.264)</strong> or WebM file, ideally landscape (16:9) and under 40 MB (hard limit 100 MB). Uploading a new file replaces the old one. If you remove the video (or untick the box), the built-in showreel returns.</p>
+    <div class="card">
+      <?php if (!empty($v['file'])): ?><video src="<?= e($v['file']) ?>" controls preload="metadata" style="width:100%;max-width:520px;background:#000;display:block;margin-bottom:6px"></video><small>Current video<?= !empty($v['hidden']) ? ' (hidden on the website)' : '' ?></small><?php endif ?>
+      <form method="post" enctype="multipart/form-data" class="grid">
+        <?= csrf() ?><input type="hidden" name="action" value="video_save">
+        <label class="wide">Video file <?= !empty($v['file']) ? '(choose a file only to replace the current video)' : '' ?><input type="file" name="video" accept="video/mp4,video/webm" <?= empty($v['file']) ? 'required' : '' ?>></label>
+        <label>Small label above the heading<input name="label" maxlength="50" value="<?= e($v['label'] ?? 'See how we build') ?>"><small>Shown in small green capitals, e.g. “See how we build”.</small></label>
+        <label>Button text<input name="button" maxlength="40" value="<?= e($v['button'] ?? 'Watch the video') ?>"><small>The button under the text that opens the video.</small></label>
+        <label class="wide">Heading<input name="title" maxlength="100" required value="<?= e($v['title'] ?? '') ?>" placeholder="For example: Engineering you can see."></label>
+        <label class="wide">Details about the video (shown under the heading)<textarea name="text" rows="6" maxlength="1500" placeholder="Describe what the video shows. A blank line starts a new paragraph."><?= e($v['text'] ?? '') ?></textarea></label>
+        <label class="wide" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="show" value="1" style="width:auto;margin:0" <?= empty($v['hidden']) ? 'checked' : '' ?>>Use this video on the home page instead of the built-in showreel</label>
+        <div class="wide"><button class="primary">Save video</button></div>
+      </form>
+      <?php if (!empty($v['file'])): ?><details style="margin-top:12px"><summary class="danger">Remove video</summary><form method="post"><?= csrf() ?><input type="hidden" name="action" value="video_delete"><button class="danger">Yes, remove it</button></form></details><?php endif ?>
+    </div>
   <?php elseif ($tab === 'products'): ?>
     <div class="card"><h2>Add a product</h2><?php item_form('products') ?></div>
     <h2>Your products (<?= count($content['products'] ?? []) ?>)</h2>

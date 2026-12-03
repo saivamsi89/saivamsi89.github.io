@@ -33,7 +33,7 @@ const tips = [
       <p class="eyebrow">How it works</p>
       <ol class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {steps.map((s, i) => (
-          <li class="card relative" data-reveal>
+          <li class="card card-hover relative" data-reveal>
             <div class="flex items-center justify-between">
               <span class="font-mono text-sm font-semibold text-accent-2">{String(i + 1).padStart(2, '0')}</span>
               <span class="icon-tile size-10"><Icon name={s.icon} class="size-5" /></span>

@@ -1,35 +1,66 @@
 ---
-// Stats + client logos. Renders nothing until trust data exists.
+// Numbers strip with count-up animation + client logos.
+// Real company figures go in data/site.ts → trust.stats (e.g. { value: '250+', label: 'Projects delivered' }).
+// Renders nothing until real figures or client logos exist.
 import { Image } from 'astro:assets';
 import { trust } from '@/data/site';
 import { clientLogos } from '@/lib/assets';
 const clients = trust.clients.filter((c) => clientLogos[c.logo]);
-const show = trust.stats.length > 0 || clients.length > 0;
+const stats = trust.stats;
+const show = stats.length > 0 || clients.length > 0;
+// '250+' → prefix '', number 250, suffix '+'
+const parts = (v: string) => { const m = v.match(/^(\D*)([\d,]+(?:\.\d+)?)(.*)$/); return m ? { pre: m[1], num: m[2].replace(/,/g, ''), suf: m[3], comma: m[2].includes(',') } : null; };
 ---
 {show && (
-  <section class="border-b border-line bg-surface py-12">
-    <div class="container-x">
-      {trust.stats.length > 0 && (
-        <dl class:list={['grid grid-cols-2 gap-6', trust.stats.length >= 4 ? 'md:grid-cols-4' : 'md:grid-cols-3']}>
-          {trust.stats.map((s) => (
-            <div class="text-center" data-reveal>
-              <dt class="sr-only">{s.label}</dt>
-              <dd class="text-3xl font-semibold tracking-tight text-fg sm:text-4xl">{s.value}</dd>
-              <dd class="mt-1 text-sm text-fg-subtle">{s.label}</dd>
-            </div>
+<section class="border-b border-line bg-surface py-12">
+  <div class="container-x">
+    {stats.length > 0 && (
+    <dl class:list={['grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-line', stats.length >= 4 && 'sm:grid-cols-4']}>
+      {stats.map((s) => {
+        const p = parts(s.value);
+        return (
+          <div class="px-4 text-center" data-reveal>
+            <dt class="sr-only">{s.label}</dt>
+            <dd class="font-display text-5xl font-semibold tracking-tight text-fg sm:text-6xl">
+              {p ? <><span>{p.pre}</span><span class="count" data-to={p.num} data-comma={p.comma ? '1' : undefined}>{p.num}</span><span class="text-accent">{p.suf}</span></> : s.value}
+            </dd>
+            <dd class="mx-auto mt-2 h-0.5 w-8 rounded-full bg-gradient-to-r from-signal-500 to-signal-300" aria-hidden="true"></dd>
+            <dd class="mt-3 text-sm text-fg-muted">{s.label}</dd>
+          </div>
+        );
+      })}
+    </dl>
+    )}
+    {clients.length > 0 && (
+      <div class:list={[stats.length > 0 && "mt-12 border-t border-line pt-10"]}>
+        <p class="text-center font-mono text-xs uppercase tracking-[0.18em] text-fg-subtle">Trusted by engineering teams at</p>
+        <ul class="mt-6 flex flex-wrap items-center justify-center gap-x-12 gap-y-6">
+          {clients.map((c) => (
+            <li><Image src={clientLogos[c.logo]} alt={c.name} height={72} class="h-9 w-auto opacity-60 grayscale transition hover:opacity-100 hover:grayscale-0" /></li>
           ))}
-        </dl>
-      )}
-      {clients.length > 0 && (
-        <div class:list={[trust.stats.length > 0 && 'mt-12 border-t border-line pt-10']}>
-          <p class="text-center font-mono text-xs uppercase tracking-[0.18em] text-fg-subtle">Trusted by engineering teams at</p>
-          <ul class="mt-6 flex flex-wrap items-center justify-center gap-x-12 gap-y-6">
-            {clients.map((c) => (
-              <li><Image src={clientLogos[c.logo]} alt={c.name} height={72} class="h-9 w-auto opacity-60 grayscale transition hover:opacity-100 hover:grayscale-0" /></li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
-  </section>
+        </ul>
+      </div>
+    )}
+  </div>
+</section>
 )}
+<script>
+  // Numbers count up once when they scroll into view (the final number is already in the HTML).
+  const els = document.querySelectorAll<HTMLElement>('.count');
+  if (els.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      const el = e.target as HTMLElement, to = parseFloat(el.dataset.to!), dec = (el.dataset.to!.split('.')[1] ?? '').length, t0 = performance.now(), dur = 1400;
+      const fmt = (n: number) => (el.dataset.comma ? n.toLocaleString('en-IN', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : n.toFixed(dec));
+      el.textContent = fmt(0);
+      const tick = (t: number) => {
+        const k = Math.min(1, (t - t0) / dur), eased = 1 - Math.pow(1 - k, 3);
+        el.textContent = fmt(to * eased);
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }), { threshold: 0.6 });
+    els.forEach((el) => io.observe(el));
+  }
+</script>

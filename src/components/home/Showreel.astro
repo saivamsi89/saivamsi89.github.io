@@ -2,14 +2,14 @@
 // Featured video with a modal player.
 import Icon from '../Icon.astro';
 ---
-<section class="cv-auto section on-dark relative overflow-hidden bg-ink-950" data-spotlight>
+<section id="showreel" class="cv-auto section on-dark relative overflow-hidden bg-ink-950" data-spotlight>
   <div class="bg-grid absolute inset-0 opacity-40" aria-hidden="true"></div>
   <div class="container-x relative grid items-center gap-12 lg:grid-cols-12">
     <div class="lg:col-span-5" data-reveal>
-      <p class="eyebrow">See how we build</p>
-      <h2 class="h-section mt-3 text-white">Engineering you can see.</h2>
-      <p class="lead mt-5">From the first block diagram to a tested, connected board: a short look at how Nanofab turns ideas into products.</p>
-      <button type="button" class="reel-open btn btn-primary mt-8"><Icon name="Play" class="size-4" />Watch the showreel</button>
+      <p class="sr-eyebrow eyebrow">See how we build</p>
+      <h2 class="sr-title h-section mt-3 text-white">Engineering you can see.</h2>
+      <div class="sr-text mt-5 space-y-4"><p class="lead">From the first block diagram to a tested, connected board: a short look at how Nanofab turns ideas into products.</p></div>
+      <button type="button" class="reel-open btn btn-primary mt-8"><Icon name="Play" class="size-4" /><span class="sr-btn">Watch the showreel</span></button>
     </div>
     <div class="lg:col-span-7" data-reveal>
       <button type="button" class="reel-open group relative block w-full overflow-hidden rounded-panel border border-white/10 shadow-2xl shadow-black/60">
@@ -20,7 +20,7 @@ import Icon from '../Icon.astro';
         <span class="absolute inset-0 flex items-center justify-center">
           <span class="flex size-20 items-center justify-center rounded-full bg-signal-500 text-ink-950 shadow-[0_0_0_12px] shadow-signal-400/20 transition group-hover:scale-110"><Icon name="Play" class="ml-1 size-8" /></span>
         </span>
-        <span class="absolute bottom-4 left-4 rounded-full bg-ink-950/80 px-3 py-1 font-mono text-xs text-fg-muted">0:22</span>
+        <span class="sr-dur absolute bottom-4 left-4 rounded-full bg-ink-950/80 px-3 py-1 font-mono text-xs text-fg-muted">0:22</span>
       </button>
     </div>
   </div>
@@ -33,6 +33,27 @@ import Icon from '../Icon.astro';
   </dialog>
 </section>
 <script>
+  import { dynamicEnabled, loadContent, safeVideo } from '@/lib/dynamic';
+  // A video uploaded in the dashboard replaces the built-in showreel (heading, text, button and video).
+  const reel = document.getElementById('showreel');
+  if (dynamicEnabled && reel) loadContent().then((c) => {
+    const v = c?.video, file = safeVideo(v?.file ?? '');
+    if (!v || !file || v.hidden) return;
+    const set = (sel: string, t?: string) => { const el = reel.querySelector(sel); if (el && t) el.textContent = t; };
+    set('.sr-eyebrow', v.label); set('.sr-title', v.title); set('.sr-btn', v.button);
+    const box = reel.querySelector('.sr-text')!;
+    const paras = (v.text ?? '').split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
+    if (paras.length) { box.replaceChildren(); paras.forEach((t) => { const p = document.createElement('p'); p.className = 'lead'; p.textContent = t; box.append(p); }); }
+    reel.querySelectorAll('video').forEach((el) => {
+      el.querySelector('source')?.remove(); el.removeAttribute('poster'); el.src = file; el.preload = 'metadata'; el.load();
+    });
+    const prev = reel.querySelector<HTMLVideoElement>('video[data-preview]')!;
+    prev.addEventListener('loadedmetadata', () => {
+      const d = Math.round(prev.duration), dur = reel.querySelector('.sr-dur');
+      if (dur && isFinite(d)) dur.textContent = `${Math.floor(d / 60)}:${String(d % 60).padStart(2, '0')}`;
+    });
+  });
+
   const modal = document.getElementById('reel-modal') as HTMLDialogElement | null;
   const full = modal?.querySelector('video');
   document.querySelectorAll('.reel-open').forEach((b) => b.addEventListener('click', () => {

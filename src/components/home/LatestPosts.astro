@@ -3,7 +3,7 @@
 import { Image } from 'astro:assets';
 import Icon from '../Icon.astro';
 import { getPosts, formatDate } from '@/lib/content';
-const posts = (await getPosts()).slice(0, 3);
+const posts = (await getPosts()).slice(0, 6);
 ---
 {posts.length > 0 && (
   <section class="cv-auto section bg-surface-2">
@@ -16,13 +16,13 @@ const posts = (await getPosts()).slice(0, 3);
         </div>
         <a href="/resources/blog" class="btn btn-outline shrink-0">All blogs <Icon name="ArrowRight" class="size-4" /></a>
       </div>
-      <div class:list={['mt-12 grid gap-5 md:grid-cols-2', posts.length >= 3 && 'lg:grid-cols-3']}>
+      <div class="blog-track mt-12 flex snap-x snap-mandatory gap-5 scroll-smooth overflow-x-auto pt-1 pb-2" tabindex="0" aria-label="Latest blog posts, swipe or use the page numbers below">
         {posts.map((p) => (
-          <a href={`/resources/blog/${p.id}`} class="trace group card card-hover flex flex-col overflow-hidden p-0" data-reveal>
+          <a href={`/resources/blog/${p.id}`} class="blog-card trace group card card-hover flex w-full shrink-0 snap-start flex-col overflow-hidden p-0 md:flex-row" data-reveal>
             {p.data.cover ? (
-              <Image src={p.data.cover} alt="" widths={[480, 800]} sizes="(min-width: 1024px) 33vw, 100vw" class="aspect-[16/9] w-full object-cover" />
+              <Image src={p.data.cover} alt="" widths={[480, 800]} sizes="(min-width: 1024px) 33vw, 100vw" class="aspect-[16/9] w-full object-cover md:aspect-auto md:w-1/2" />
             ) : (
-              <div class="on-dark relative flex aspect-[2/1] items-end overflow-hidden bg-ink-900 p-5">
+              <div class="on-dark relative flex aspect-[2/1] items-end md:aspect-auto md:min-h-72 md:w-1/2 overflow-hidden bg-ink-900 p-5">
                 <div class="bg-grid absolute inset-0 opacity-60" aria-hidden="true"></div>
                 <Icon name="CircuitBoard" class="absolute -top-4 -right-4 size-32 text-signal-400/10" strokeWidth={1} />
                 <div class="relative flex flex-wrap gap-2">
@@ -30,7 +30,7 @@ const posts = (await getPosts()).slice(0, 3);
                 </div>
               </div>
             )}
-            <div class="flex flex-1 flex-col p-6">
+            <div class="flex flex-1 flex-col p-6 md:p-10">
               <p class="font-mono text-xs text-fg-subtle">{formatDate(p.data.date)}</p>
               <h3 class="mt-2 font-display text-xl leading-snug">{p.data.title}</h3>
               <p class="mt-2 line-clamp-3 text-sm text-fg-muted">{p.data.description}</p>
@@ -39,6 +39,45 @@ const posts = (await getPosts()).slice(0, 3);
           </a>
         ))}
       </div>
+      <nav class="mt-6 flex items-center justify-center gap-2" aria-label="Blog pages">
+        {posts.map((_, i) => (
+          <button type="button" class="blog-page" data-i={i} aria-label={`Show post ${i + 1}`} aria-current={i === 0 ? 'true' : undefined}></button>
+        ))}
+      </nav>
     </div>
   </section>
 )}
+
+<style>
+  .blog-track { scrollbar-width: none; }
+  .blog-track::-webkit-scrollbar { display: none; }
+  /* dots: the visible dot is small, the button keeps a comfortable tap area */
+  .blog-page { position: relative; width: 1.5rem; height: 1.5rem; border: 0; background: none; padding: 0; cursor: pointer; }
+  .blog-page::before { content: ''; position: absolute; inset: 0; margin: auto; width: .625rem; height: .625rem; border-radius: 9999px; background: var(--color-line-strong); transition: width .3s ease, background-color .3s; }
+  .blog-page:hover::before { background: var(--color-fg-subtle); }
+  .blog-page[aria-current='true']::before { width: 1.75rem; background: var(--color-signal-500); }
+  .blog-page[aria-current='true'] { width: 2.25rem; }
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('.blog-track').forEach((track) => {
+    const nav = track.parentElement!.querySelector('nav')!;
+    const dots = [...nav.querySelectorAll<HTMLButtonElement>('.blog-page')];
+    const cards = [...track.querySelectorAll<HTMLElement>('.blog-card')];
+    const mark = (n: number) => dots.forEach((d, i) => (i === n ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
+    const show = (i: number) => {
+      mark(i);
+      track.scrollTo({ left: cards[i].offsetLeft - cards[0].offsetLeft, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    dots.forEach((d, i) => {
+      d.addEventListener('click', () => show(i));
+      // with a mouse, resting the pointer on a dot shows that post (touch and keyboard use click/focus)
+      d.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(i); });
+      d.addEventListener('focus', () => show(i));
+    });
+    track.addEventListener('scroll', () => {
+      const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+      const n = atEnd ? cards.length - 1 : cards.reduce((b, c, i) => (Math.abs(c.offsetLeft - cards[0].offsetLeft - track.scrollLeft) < Math.abs(cards[b].offsetLeft - cards[0].offsetLeft - track.scrollLeft) ? i : b), 0);
+      mark(n);
+    }, { passive: true });
+  });
+</script>

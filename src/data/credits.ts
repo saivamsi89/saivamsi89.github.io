@@ -17,6 +17,7 @@ export const credits: Credit[] = [
   // 'Unconfirmed' = rights not yet verified. Deployment is blocked while any entry has it:
   // confirm the licence, fill in author/source, then change the value (or remove the image).
   { file: 'engineers-inspecting.jpg', title: 'Engineers inspecting machinery (AI-generated)', author: 'Vecteezy', license: 'Rights confirmed by site owner', source: 'https://www.vecteezy.com/', changes: 'Resized and blended with the site design.' },
+  { file: 'factory-video-poster.jpg', title: 'Electronics factory (AI-generated video, first frame)', author: 'Generated with Google Gemini for Nanofab', license: 'Rights confirmed by site owner', source: '', changes: 'Frame from the generated video; the generator’s corner mark was retouched out. Resized and blended with the site design.' },
   { file: 'pcb-assembly.jpg', title: 'PCB assembly', author: 'Supplied by Nanofab', license: 'Rights confirmed by site owner', source: '', changes: 'Blended with the site design.' },
   { file: 'team-meeting.webp', title: 'Team meeting', author: 'Supplied by Nanofab', license: 'Rights confirmed by site owner', source: '', changes: 'Blended with the site design.' },
   {

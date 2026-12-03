@@ -21,7 +21,7 @@ const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).slice(0, 2
   <section class="section">
     <div class="container-x grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {rendered.map((m) => (
-        <article class="card flex flex-col p-0" data-reveal>
+        <article class="card card-hover flex flex-col p-0" data-reveal>
           <div class="relative aspect-[4/3] overflow-hidden rounded-t-card bg-surface-2">
             {m.data.photo ? (
               <Image src={m.data.photo} alt={`Photo of ${m.data.name}`} widths={[400, 700]} sizes="(min-width: 1024px) 33vw, 100vw" class="size-full object-cover object-top" />

@@ -1,6 +1,6 @@
-# Only images may be served from here; scripts can never run.
+# Only images and the home-page video may be served from here; scripts can never run.
 Require all denied
-<FilesMatch "\.(webp|jpg|png)$">
+<FilesMatch "\.(webp|jpg|png|mp4|webm)$">
   Require all granted
 </FilesMatch>
 <IfModule mod_php.c>

@@ -19,7 +19,7 @@ import { audiences, site, locations } from '@/data/site';
     <div class="container-x grid gap-12 lg:grid-cols-12">
       <div class="order-last space-y-5 lg:order-first lg:col-span-4">
         {audiences.map((a) => (
-          <div class="card flex gap-4" data-reveal>
+          <div class="card card-hover flex gap-4" data-reveal>
             <span class="icon-tile"><Icon name={a.icon} class="size-5" /></span>
             <div>
               <h2 class="text-base">{a.title}</h2>
@@ -60,7 +60,7 @@ import { audiences, site, locations } from '@/data/site';
           ['MessagesSquare', 'An engineer gets in touch', 'We clarify requirements, review any files you shared, and can sign an NDA first if you need one.'],
           ['FileCheck', 'You receive a proposal', 'A clear scope, approach and quotation for your project.'],
         ].map(([icon, title, text], i) => (
-          <li class="card relative" data-reveal>
+          <li class="card card-hover relative" data-reveal>
             <span class="font-mono text-xs text-accent-2">0{i + 1}</span>
             <span class="icon-tile mt-3 flex size-12"><Icon name={icon} class="size-6" /></span>
             <h3 class="mt-5 font-display text-xl">{title}</h3>

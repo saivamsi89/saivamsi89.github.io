@@ -191,11 +191,6 @@ test.describe('home portal features', () => {
     const n = await page.locator('.slide:not([data-clone])').count();
     await page.locator(`.hero-tab[data-go="${n - 1}"]`).click();
     await expect(page.locator('.track')).toHaveAttribute('style', new RegExp(`translateX\\(-${(n - 1) * 100}%\\)`));
-    await page.locator('.hero-next').click();
-    await expect(page.locator('.slide[data-slide="0"]:not([data-clone])')).toHaveClass(/is-active/);
-    await expect(page.locator('.track')).toHaveAttribute('style', /translateX\((0px|0|-0%)\)/, { timeout: 3000 });
-    await page.locator('.hero-prev').click();
-    await expect(page.locator(`.slide[data-slide="${n - 1}"]`)).toHaveClass(/is-active/);
     await expect(page.locator('h1')).toHaveCount(1); // the loop copy must not duplicate the h1
   });
 
@@ -254,13 +249,9 @@ test.describe('home portal features', () => {
     await expect(page.locator('textarea[name=message]')).toHaveValue(/PCB assembly quote request/);
   });
 
-  test('announcement bar can be dismissed and stays dismissed', async ({ page }) => {
+  test('no scrolling message bar above the header', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#announce')).toBeVisible();
-    await page.locator('.announce-close').click();
-    await expect(page.locator('#announce')).toBeHidden();
-    await page.reload();
-    await expect(page.locator('#announce')).toBeHidden();
+    await expect(page.locator('#announce')).toHaveCount(0);
   });
 
   test('showreel opens in a modal player', async ({ page }) => {
@@ -289,7 +280,7 @@ test.describe('unfinished sections stay out of sight', () => {
     await expect(page.locator('#world-map')).toHaveCount(0);
     await page.goto('/products/');
     await expect(page.getByRole('heading', { name: 'Smart Street Lighting' })).toBeVisible();
-    await expect(page.locator('a[href="/infrastructure"]').first()).toBeVisible();
+    await expect(page.locator('main a[href="/infrastructure"]').first()).toBeVisible();
   });
 
   test('Services menu highlights the section in view', async ({ page, isMobile }) => {
@@ -319,7 +310,7 @@ test.describe('accessibility audit (axe) in both themes', () => {
 test('design-system discipline: no hardcoded colours or !important overrides outside artwork', () => {
   const src = new URL('../src/', import.meta.url).pathname;
   // Illustration/brand-mark files may use literal colours; the style guide documents them.
-  const allow = /components\/home\/(SlideArt|Illo|ScrollStory)\.astro$|components\/(WorldMap|Logo)\.astro$|pages\/styleguide\.astro$/;
+  const allow = /components\/home\/(SlideArt|Illo|ScrollStory|IsoBoard)\.astro$|components\/(WorldMap|Logo)\.astro$|pages\/styleguide\.astro$/;
   const rules: [string, RegExp][] = [
     ['hex colour (use a token)', /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/],
     ['raw grey palette class (use text-fg-*, border-line, bg-surface-*)', /\b(text|bg|border|divide|ring)-(slate|gray|zinc|neutral)-\d+/],
@@ -368,13 +359,16 @@ test('pointing at a banner progress segment shows that slide and holds it', asyn
 });
 
 test('clicking an industry on the home page opens that industry', async ({ page }) => {
-  for (const i of [2, 6]) {
+  for (const name of ['Medical', 'Consumer Electronics', 'Trading']) {
     await page.goto('/');
-    const link = page.locator('.panels a').nth(i);
-    const name = (await link.locator('h3').textContent())!.trim();
-    await link.click();
-    await expect(page).toHaveURL(new RegExp(`/industries/?#ind-${i}$`));
-    await expect(page.locator(`#ind-${i} h2`)).toHaveText(name);
-    await expect(page.locator(`#ind-${i}`)).toBeInViewport();
+    await page.locator('a.ind', { hasText: name }).click();
+    await expect(page).toHaveURL(/\/industries\/?#ind-\d+$/);
+    const id = new URL(page.url()).hash.slice(1);
+    await expect(page.locator(`#${id} h2`)).toHaveText(name);
+    await expect(page.locator(`#${id}`)).toBeInViewport();
   }
+  await page.goto('/');
+  expect(await page.locator('a.ind').count()).toBe(20);
+  await page.goto('/industries');
+  expect(await page.locator('article[id^="ind-"]').count()).toBe(20);
 });

@@ -30,7 +30,7 @@ npm test           # build, then run the Playwright test suite
 | Photos (hero, facility gallery, per-service) | `src/assets/photos/` |
 | Client logos / certification badges | `src/assets/clients/`, `src/assets/certifications/` |
 | Pages | `src/pages/` (file path = URL); inner-page banners take an `art` (illustration) or `image` prop |
-| Hero slides, announcement ticker, instant-quote options | `src/data/home.ts` |
+| Hero slides, instant-quote options | `src/data/home.ts` |
 | Hero/brand videos and posters | `public/videos/` |
 | Home page sections (banner, who we are, bento, scroll story, showreel, industries, blogs, how to order) | `src/components/home/` |
 | Shared components (header, footer, forms, map…) | `src/components/` |
@@ -72,15 +72,14 @@ instead, put it in `public/hero/` (about 1200×900, transparent or dark backgrou
 `image`. Slides roll every 6.5 s and pause on hover, focus or the pause button. The "See how we build"
 showreel further down the page is `public/videos/showreel.mp4`.
 
+**Banner video.** A slide can also play a muted looping video on desktop: set `video: '/videos/file.mp4'` on the slide in `src/data/home.ts` (keep it under about 2 MB, no audio, 1280×720) and keep `photo` as its first frame, which phones and reduced-motion visitors see instead. Slide 1 currently uses `public/videos/hero-factory.mp4`.
+
 **Banner photos.** Put a landscape photo or render (ideally ≥2000 px wide) in `src/assets/hero/`, add it to
 `src/data/credits.ts` (title, author, licence, source, changes), then set `photo: 'file.jpg'` on a slide in
 `src/data/home.ts` or `photo="file.jpg"` on a `<PageHero>`. It's optimised to WebP automatically and blended into the
 banner. A test fails if a photo isn't registered, and `/credits` lists every image (that page satisfies CC BY
 attribution). Only use images you have the right to use: your own, licensed stock, or open licences (CC0, CC BY,
 Unsplash, Pexels). Never use images found on Google or other companies' sites.
-
-**Announcement ticker.** Edit `announcements` in `src/data/home.ts`. Bump `announcementVersion` to
-show the bar again to people who dismissed it.
 
 **Instant-quote panel.** Options (layers, finishes, quantities…) live in `quoteOptions` in
 `src/data/home.ts`; ask the engineering team to keep them in line with real capabilities. The panel does

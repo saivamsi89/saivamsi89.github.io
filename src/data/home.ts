@@ -1,4 +1,4 @@
-// Home page content: hero banner slides, announcement ticker, instant-quote options.
+// Home page content: hero banner slides, instant-quote options.
 // All banner slides deliberately share one dark style so the banner never flips between themes.
 // Real media: put a photo/render (landscape, ideally ≥2000 px wide) in src/assets/hero/, register it
 // in src/data/credits.ts, and set a slide's `photo`. It is optimised automatically and blended into the slide.
@@ -12,6 +12,7 @@ export type HeroSlide = {
   bullets?: string[];
   art?: 'showcase' | 'boards' | 'iot' | 'lighting' | 'assembly';
   focus?: string; // CSS object-position for the photo, e.g. '60% center'
+  video?: string; // looping background video (muted) in public/videos/, shown on desktop over the photo
   photo?: string; // photo in src/assets/hero/ (must be listed in data/credits.ts), shown blended into the slide instead of `art`
   bg: 'showcase' | 'deep' | 'ocean' | 'teal' | 'night'; // named brand gradient (see --grad-* in global.css)
   cta: { label: string; href: string };
@@ -26,7 +27,8 @@ export const heroSlides: HeroSlide[] = [
     accent: 'Enabling Possibilities.',
     bullets: ['PCB design, fabrication and assembly', 'Embedded systems, firmware and IoT', 'From concept to production-ready products'],
     art: 'showcase',
-    photo: 'engineers-inspecting.jpg',
+    photo: 'factory-video-poster.jpg', // first frame of the video; also the picture on phones and the fallback
+    video: '/videos/hero-factory.mp4',
     bg: 'showcase',
     cta: { label: 'Start Your Project', href: '/contact' },
   },
@@ -75,17 +77,6 @@ export const heroSlides: HeroSlide[] = [
     bg: 'night',
     cta: { label: 'Explore Infrastructure', href: '/infrastructure' },
   },
-];
-
-// Scrolling announcement bar above the header. Change `announcementVersion`
-// to show the bar again to visitors who dismissed an earlier version.
-export const announcementVersion = '2026-11';
-export const announcements: { text: string; href: string; tag?: string }[] = [
-  { tag: 'Quote', text: 'Upload your BOM for component availability checks and a quotation', href: '/resources/bom-upload' },
-  { tag: 'PCB', text: 'Rigid and flexible PCB fabrication, stencils and assembly under one roof', href: '/services#pcb' },
-  { tag: 'Engineering', text: 'Embedded, firmware and IoT engineers available for your project', href: '/services#talent' },
-  { tag: 'Infrastructure', text: 'Smart street lighting with centralized monitoring and control', href: '/infrastructure' },
-  { tag: 'Blog', text: 'New guide: preparing your BOM for faster, more accurate quotations', href: '/resources/blog/preparing-your-bom-for-faster-quotations' },
 ];
 
 // Instant-quote panel options. These are request options, not price commitments.

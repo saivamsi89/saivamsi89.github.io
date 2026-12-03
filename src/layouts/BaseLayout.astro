@@ -6,7 +6,6 @@ import Analytics from '@/components/Analytics.astro';
 import ConsentBanner from '@/components/ConsentBanner.astro';
 import FloatingQuote from '@/components/FloatingQuote.astro';
 import { site } from '@/data/site';
-import { announcementVersion } from '@/data/home';
 // Preload the two fonts used above the fold so text never re-flows when they arrive.
 import displayFont from '@fontsource/poppins/files/poppins-latin-600-normal.woff2?url';
 import bodyFont from '@fontsource/poppins/files/poppins-latin-400-normal.woff2?url';
@@ -29,7 +28,7 @@ const orgLd = {
 };
 ---
 <!doctype html>
-<html lang="en" data-announce={announcementVersion}>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -59,7 +58,6 @@ const orgLd = {
         d.dataset.theme = dark.matches ? 'dark' : 'light';
         dark.addEventListener('change', function (e) { d.dataset.theme = e.matches ? 'dark' : 'light'; });
         d.classList.add('js');
-        try { if (localStorage.getItem('nf-announce') === d.dataset.announce) d.classList.add('announce-off'); } catch (e) {}
         // Safety net: if the reveal script hasn't run within 3s, show everything.
         setTimeout(function () {
           if (!window.__revealReady) document.querySelectorAll('[data-reveal]').forEach(function (e) { e.classList.add('is-visible'); });

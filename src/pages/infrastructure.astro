@@ -73,7 +73,7 @@ const layers = [
       <SectionHeader center eyebrow="Key Features" title="Built for connected cities and campuses" />
       <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {streetLightingFeatures.map((f) => (
-          <div class="card text-center" data-reveal>
+          <div class="card card-hover text-center" data-reveal>
             <span class="icon-tile mx-auto flex size-12"><Icon name={f.icon} class="size-6" /></span>
             <p class="mt-4 font-semibold text-fg">{f.title}</p>
           </div>
@@ -87,7 +87,7 @@ const layers = [
       <SectionHeader eyebrow="How it fits together" title="Embedded electronics + IoT + centralized monitoring" />
       <ol class="mt-12 grid gap-5 md:grid-cols-3">
         {layers.map((l, i) => (
-          <li class="card relative" data-reveal>
+          <li class="card card-hover relative" data-reveal>
             <span class="font-mono text-sm font-semibold text-accent-2">{String(i + 1).padStart(2, '0')}</span>
             <span class="icon-tile mt-4 flex"><Icon name={l.icon} class="size-6" /></span>
             <h3 class="mt-4 text-lg">{l.title}</h3>
