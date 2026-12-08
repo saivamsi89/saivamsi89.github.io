@@ -1,5 +1,5 @@
 ---
-// "Who we are" + "Why Nanofab": large editorial statement (words light up on scroll),
+// "Who we are" + "Why Nanofab": large editorial statement with the key phrases highlighted,
 // intro paragraph, and the six reasons to choose Nanofab.
 import Icon from '../Icon.astro';
 import IsoBoard from './IsoBoard.astro';
@@ -17,9 +17,16 @@ const words = text.split(' ');
       {words.map((w) => <span class:list={['w', highlight.has(w) && 'hl']}>{w} </span>)}
     </p>
       </div>
-      <div class="lg:col-span-5" aria-hidden="true"><IsoBoard /></div>
+      <div class="lg:col-span-5">
+        <!-- The flat illustration is the default; on capable screens it is swapped for a real 3D board you can turn. -->
+        <div class="board-host relative" aria-hidden="true">
+          <div class="board-flat"><IsoBoard /></div>
+          <div class="b3d absolute inset-0" data-b3d></div>
+          <p class="b3d-hint" hidden><span aria-hidden="true">↻</span> Drag to turn the board</p>
+        </div>
+      </div>
     </div>
-    <div class="mt-12 grid gap-10 lg:grid-cols-12 lg:gap-14">
+    <div class="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-12">
       <div class="lg:col-span-4">
         <span class="block h-1 w-12 rounded-full bg-gradient-to-r from-signal-500 to-signal-300" aria-hidden="true"></span>
         <p class="mt-5 text-base leading-relaxed text-fg-muted sm:text-lg">
@@ -33,11 +40,11 @@ const words = text.split(' ');
           <p class="font-mono text-xs tracking-[0.18em] whitespace-nowrap text-fg-subtle uppercase">Why Nanofab?</p>
           <span class="h-px flex-1 bg-line" aria-hidden="true"></span>
         </div>
-        <ul class="why-list mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {whyNanofab.map((w, i) => (
-            <li class="why group relative overflow-hidden rounded-card border border-line bg-surface p-5" style={`--i:${i}`}>
-              <span class="why-icon icon-tile size-11"><Icon name={w.icon} class="size-5" /></span>
-              <p class="mt-4 font-display text-[1.05rem] leading-snug font-semibold text-fg">{w.title}</p>
+        <ul class="why-list mt-4 grid grid-cols-2 gap-3 xl:grid-cols-3">
+          {whyNanofab.map((w) => (
+            <li class="why group relative flex items-center gap-3 overflow-hidden rounded-card border border-line bg-surface p-3 sm:p-3.5">
+              <span class="why-icon icon-tile size-9 shrink-0"><Icon name={w.icon} class="size-4" /></span>
+              <p class="text-[0.82rem] leading-snug font-semibold text-fg sm:text-sm">{w.title}</p>
               <span class="why-bar absolute inset-x-0 bottom-0 h-0.5 bg-signal-500" aria-hidden="true"></span>
             </li>
           ))}
@@ -47,46 +54,47 @@ const words = text.split(' ');
   </div>
 </section>
 <style>
-  .why { transition: transform .3s ease, box-shadow .3s ease, border-color .3s, opacity .6s ease; }
-  /* the six reasons build one after another when the group scrolls into view */
-  :global(.js) .why-list:not(.built) .why { opacity: 0; transform: translateY(28px) scale(.97); }
-  :global(.js) .why-list:not(.built) .why-icon { transform: scale(.5); }
-  .why-icon { transform: scale(1); }
-  .why-list.built:not(.done) .why { transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .6s ease; transition-delay: calc(var(--i) * 120ms); }
-  .why-list.built:not(.done) .why-icon { transition: transform .6s cubic-bezier(.3,1.6,.5,1), background-color .3s, color .3s; transition-delay: calc(var(--i) * 120ms + 200ms); }
+  .board-flat { transition: opacity .7s ease; }
+  .b3d { opacity: 0; transition: opacity .8s ease; cursor: grab; touch-action: pan-y; }
+  .b3d :global(.b3d-canvas) { display: block; outline: none; }
+  .board-host.will-3d .board-flat, .board-host.is-3d .board-flat { opacity: 0; }
+  .board-host.is-3d .b3d { opacity: 1; }
+  .board-host.is-3d :global(.b3d.is-grabbing), .board-host :global(.b3d.is-grabbing) { cursor: grabbing; }
+  .b3d-hint { position: absolute; left: 50%; bottom: -.25rem; translate: -50% 0; margin: 0; padding: .3rem .8rem; border-radius: 999px; font: 500 .72rem var(--font-mono); letter-spacing: .06em; color: var(--color-fg-muted); background: color-mix(in srgb, var(--color-surface) 85%, transparent); border: 1px solid var(--color-line); pointer-events: none; animation: hint-fade 1s ease 1.2s both; }
+  @keyframes hint-fade { from { opacity: 0; } to { opacity: 1; } }
+  .why { transition: transform .3s ease, box-shadow .3s ease, border-color .3s; }
   .why-bar { transform: scaleX(0); transform-origin: left; transition: transform .4s ease; }
   .why-icon { transition: background-color .3s, color .3s; }
   .why:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--color-signal-500) 45%, transparent); box-shadow: 0 18px 30px -22px rgb(10 2 32 / .35); }
   .why:hover .why-bar { transform: scaleX(1); }
   .why:hover .why-icon { background-color: var(--color-signal-500); color: var(--color-ink-950); }
-  @media (prefers-reduced-motion: reduce) { .why, .why-bar, .why-icon { transition: none; transform: none !important; opacity: 1 !important; } }
-  .js .statement .w { opacity: var(--o, 0.18); transition: opacity 0.2s linear; }
+  @media (prefers-reduced-motion: reduce) { .why, .why-bar, .why-icon { transition: none; } .why:hover { transform: none; } }
   .statement .hl { color: var(--color-accent); }
-  @media (prefers-reduced-motion: reduce) { .js .statement .w { opacity: 1; } }
 </style>
 <script>
-  const list = document.querySelector('.why-list');
-  if (list) {
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect(); list.classList.add('built');
-      setTimeout(() => list.classList.add('done'), 1800); // afterwards hover effects react instantly
-    }, { threshold: 0.2 });
-    io.observe(list);
-    setTimeout(() => list.classList.add('built', 'done'), 6000); // safety net
+  // Swap the flat board for the 3D one when it is worth it: not reduced motion, not Save-Data, WebGL available, a reasonable device.
+  const host = document.querySelector<HTMLElement>('.board-host');
+  if (host) {
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+    const hasWebGL = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
+    // automated browsers skip it (stable tests) unless the page is opened with ?3d
+    const forced = new URLSearchParams(location.search).has('3d');
+    const ok = !matchMedia('(prefers-reduced-motion: reduce)').matches && !nav.connection?.saveData && (nav.deviceMemory ?? 8) >= 4 && matchMedia('(min-width: 768px)').matches && (forced || !nav.webdriver) && hasWebGL();
+    if (ok) {
+      host.classList.add('will-3d'); // don't flash the flat illustration while the 3D board loads
+      const io = new IntersectionObserver(async ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        try {
+          const { mountBoard } = await import('@/lib/board3d');
+          const mount = host.querySelector<HTMLElement>('[data-b3d]')!;
+          mountBoard(mount);
+          host.classList.add('is-3d');
+          const hint = host.querySelector<HTMLElement>('.b3d-hint'); if (hint) hint.hidden = false;
+        } catch { host.classList.remove('will-3d'); /* keep the flat illustration */ }
+      }, { rootMargin: '200px' });
+      io.observe(host);
+    }
   }
-  const el = document.getElementById('statement');
-  if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const words = [...el.querySelectorAll<HTMLElement>('.w')];
-    const update = () => {
-      const r = el.getBoundingClientRect();
-      // progress 0 → 1 as the paragraph travels from 85% to 35% of the viewport height
-      const p = Math.min(1, Math.max(0, (innerHeight * 0.85 - r.top) / (innerHeight * 0.5 + r.height * 0.6)));
-      const lit = p * words.length;
-      words.forEach((w, i) => w.style.setProperty('--o', String(Math.min(1, Math.max(0.18, lit - i + 0.18)))));
-    };
-    update();
-    addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
-    addEventListener('resize', update);
-  }
+
 </script>

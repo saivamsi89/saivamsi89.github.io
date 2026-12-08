@@ -10,4 +10,6 @@ echo json_encode([
     'video' => (object) ($c['video'] ?? []),
     'slides' => array_values($c['slides'] ?? []),
     'products' => array_values($c['products'] ?? []),
+    'blogs' => array_values(array_filter($c['blogs'] ?? [], fn($i) => empty($i['hidden']))),
+    'insights' => array_values(array_filter($c['insights'] ?? [], fn($i) => empty($i['hidden']))),
 ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

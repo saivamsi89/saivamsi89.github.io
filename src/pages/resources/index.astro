@@ -8,7 +8,8 @@ import { getPosts, formatDate } from '@/lib/content';
 
 const posts = (await getPosts()).slice(0, 3);
 const hubs = [
-  { icon: 'BookOpen', title: 'Engineering Blogs', href: '/resources/blog', cta: 'Read the blog', text: 'Explore articles, technical insights and updates covering PCB design, embedded systems, IoT, electronics manufacturing and emerging technologies.' },
+  { icon: 'Lightbulb', title: 'Engineering Insights', href: '/resources/insights', cta: 'Read the insights', text: 'In-depth technical articles from our engineers, written to be read start to finish, with a picture-led layout.' },
+  { icon: 'BookOpen', title: 'Blogs', href: '/resources/blog', cta: 'Read the blog', text: 'Explore articles, technical insights and updates covering PCB design, embedded systems, IoT, electronics manufacturing and emerging technologies.' },
   { icon: 'CircleHelp', title: 'Frequently Asked Questions', href: '/resources/faq', cta: 'Browse FAQs', text: 'Find answers to common questions about PCB manufacturing, fabrication, assembly, component sourcing and embedded product development.' },
   { icon: 'Upload', title: 'BOM Upload & Quotation Tool', href: '/resources/bom-upload', cta: 'Upload Your BOM', text: 'Simplify your component sourcing process. Upload your Bill of Materials for availability checks and quotation assistance.' },
 ];

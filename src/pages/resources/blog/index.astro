@@ -5,17 +5,19 @@ import Icon from '@/components/Icon.astro';
 import { getPosts, formatDate } from '@/lib/content';
 const posts = await getPosts();
 ---
-<BaseLayout title="Engineering Blog" description="Articles, technical insights and updates on PCB design, embedded systems, IoT, electronics manufacturing and emerging technologies.">
+<BaseLayout title="Blogs" description="News, updates and practical notes from Nanofab Innovations on PCB design, SMT assembly, embedded systems, IoT and electronics manufacturing.">
   <PageHero
-    eyebrow="Engineering Blogs"
-    title="Insights from the engineering floor"
-    lead="Explore articles, technical insights and updates covering PCB design, embedded systems, IoT, electronics manufacturing and emerging technologies."
-    crumbs={[{ label: 'Resources', href: '/resources' }, { label: 'Blog' }]}
-  />
+    eyebrow="Blogs"
+    title="News, Updates &amp; Practical Notes"
+    lead="Company news, product updates and practical notes on PCB design, SMT assembly, embedded systems and IoT. For long technical articles, see Engineering Insights."
+    crumbs={[{ label: 'Resources', href: '/resources' }, { label: 'Blogs' }]}
+  >
+    <div class="mt-8"><a href="/resources/insights" class="btn btn-outline">Engineering Insights <Icon name="ArrowRight" class="size-4" /></a></div>
+  </PageHero>
   <section class="section">
     <div class="container-x">
       {posts.length ? (
-        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div id="blog-grid" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {posts.map((p) => (
             <a href={`/resources/blog/${p.id}`} class="card card-hover group flex flex-col" data-reveal>
               <div class="flex flex-wrap gap-2">{p.data.tags.map((t) => <span class="chip">{t}</span>)}</div>
@@ -28,7 +30,26 @@ const posts = await getPosts();
             </a>
           ))}
         </div>
-      ) : <p class="text-fg-subtle">Articles coming soon.</p>}
+      ) : <div id="blog-grid" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3"><p class="text-fg-subtle" id="blog-empty">Posts coming soon.</p></div>}
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  // Posts written in the dashboard are added in front of the ones above.
+  import { loadContent, safeImage } from '@/lib/dynamic';
+  import { formatDate } from '@/lib/articleBody';
+  loadContent().then((c) => {
+    const grid = document.getElementById('blog-grid'); const items = (c?.blogs ?? []).filter((i) => i.title && i.body);
+    if (!grid || !items.length) return;
+    document.getElementById('blog-empty')?.remove();
+    const el = (tag: string, cls: string, text?: string) => { const e = document.createElement(tag); e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    for (const i of [...items].reverse()) {
+      const a = el('a', 'card card-hover group flex flex-col overflow-hidden p-0') as HTMLAnchorElement; a.href = `/resources/blog/read/?p=${encodeURIComponent(i.id)}`;
+      const img = safeImage(i.image ?? ''); if (img) { const im = el('img', 'aspect-[16/9] w-full object-cover') as HTMLImageElement; im.src = img; im.alt = ''; im.loading = 'lazy'; a.append(im); }
+      const body = el('div', 'flex flex-1 flex-col p-6'); const tags = el('div', 'flex flex-wrap gap-2'); (i.tags ?? []).forEach((t) => tags.append(el('span', 'chip', t)));
+      const foot = el('div', 'mt-auto flex items-center justify-between pt-6 text-xs text-fg-subtle'); foot.append(el('span', 'font-mono', formatDate(i.date)), el('span', 'inline-flex items-center gap-1 text-sm font-semibold text-accent', 'Read →'));
+      body.append(tags, el('h2', 'mt-4 text-xl', i.title), el('p', 'mt-3 text-sm leading-relaxed text-fg-muted', i.summary ?? ''), foot); a.append(body); grid.prepend(a);
+    }
+  });
+</script>

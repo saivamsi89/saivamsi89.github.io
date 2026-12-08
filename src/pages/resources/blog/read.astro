@@ -1,0 +1,60 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+import CTABand from '@/components/CTABand.astro';
+---
+<BaseLayout title="Blog" description="A post from the Nanofab Innovations blog." noindex>
+  <article id="bp-article" hidden>
+    <header class="bg-grad-hero on-dark relative overflow-hidden pt-36 pb-14">
+      <div class="bg-grid absolute inset-0 opacity-30" aria-hidden="true"></div>
+      <div class="container-x relative max-w-3xl">
+        <nav class="font-mono text-xs text-fg-subtle" aria-label="Breadcrumb"><a href="/resources" class="hover:text-white">Resources</a> / <a href="/resources/blog" class="hover:text-white">Blogs</a></nav>
+        <div class="bp-tags mt-8 flex flex-wrap gap-2"></div>
+        <h1 class="bp-title mt-5 font-display text-[2rem] leading-[1.12] font-bold tracking-[-0.03em] text-white sm:text-[2.8rem]"></h1>
+        <p class="bp-meta mt-5 font-mono text-xs tracking-wide text-white/70"></p>
+      </div>
+    </header>
+    <section class="section">
+      <div class="container-x max-w-3xl">
+        <img class="bp-cover mb-10 aspect-[16/9] w-full rounded-panel object-cover shadow-xl" alt="" hidden />
+        <p class="bp-summary lead mb-8"></p>
+        <div class="bp-body"></div>
+        <div class="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-8"><a href="/resources/blog" class="btn btn-outline"><Icon name="ArrowLeft" class="size-4" /> All blogs</a><a href="/contact" class="btn btn-primary">Talk to an engineer <Icon name="ArrowRight" class="size-4" /></a></div>
+      </div>
+    </section>
+  </article>
+  <section id="bp-missing" class="section" hidden>
+    <div class="container-x max-w-xl pt-24 text-center"><h2 class="h-section">We couldn’t find that post</h2><p class="lead mt-4">It may have been moved or unpublished.</p><a href="/resources/blog" class="btn btn-primary mt-8">See all blogs</a></div>
+  </section>
+  <CTABand />
+</BaseLayout>
+
+<style>
+  :global(.bp-body) { font-size: 1.05rem; line-height: 1.8; color: var(--color-fg-body); }
+  :global(.bp-body p) { margin: 0 0 1.2rem; }
+  :global(.bp-body h2) { margin: 2.2rem 0 .9rem; font-family: var(--font-display); font-size: 1.55rem; line-height: 1.2; color: var(--color-fg); font-weight: 600; }
+  :global(.bp-body h3) { margin: 1.8rem 0 .7rem; font-family: var(--font-display); font-size: 1.2rem; color: var(--color-fg); font-weight: 600; }
+  :global(.bp-body ul) { margin: 0 0 1.3rem; padding-left: 1.2rem; list-style: none; }
+  :global(.bp-body li) { position: relative; margin: .4rem 0; padding-left: .4rem; }
+  :global(.bp-body li::before) { content: ''; position: absolute; left: -1rem; top: .75em; width: .4rem; height: .4rem; border-radius: 50%; background: var(--color-signal-500); }
+  :global(.bp-body blockquote) { margin: 1.8rem 0; padding: 1rem 1.3rem; border-left: 4px solid var(--color-signal-500); border-radius: 0 .9rem .9rem 0; background: var(--color-surface-2); font-size: 1.1rem; color: var(--color-fg); }
+</style>
+
+<script>
+  import { loadContent, safeImage } from '@/lib/dynamic';
+  import { renderBody, readingMinutes, formatDate } from '@/lib/articleBody';
+  const id = new URLSearchParams(location.search).get('p') ?? '';
+  const $ = (s: string) => document.querySelector<HTMLElement>(s)!;
+  loadContent().then((c) => {
+    const it = (c?.blogs ?? []).find((i) => i.id === id && i.title && i.body);
+    if (!it) { $('#bp-missing').hidden = false; return; }
+    document.title = `${it.title} | Blog | Nanofab Innovations`;
+    $('.bp-title').textContent = it.title;
+    $('.bp-meta').textContent = ['Nanofab', formatDate(it.date, true), `${readingMinutes(it.body)} min read`].filter(Boolean).join('  ·  ');
+    $('.bp-summary').textContent = it.summary ?? ''; if (!it.summary) $('.bp-summary').hidden = true;
+    (it.tags ?? []).forEach((t) => { const s = document.createElement('span'); s.className = 'rounded-full border border-white/25 bg-white/10 px-3 py-1 font-mono text-[0.68rem] tracking-wide text-white uppercase'; s.textContent = t; $('.bp-tags').append(s); });
+    const img = safeImage(it.image ?? ''); if (img) { const b = $('.bp-cover') as HTMLImageElement; b.src = img; b.hidden = false; }
+    renderBody($('.bp-body'), it.body);
+    $('#bp-article').hidden = false;
+  });
+</script>

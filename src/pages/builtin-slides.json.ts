@@ -10,6 +10,10 @@ export async function GET() {
     tab: s.tab,
     title: s.title,
     accent: s.accent ?? '',
+    bullets: s.bullets ?? [],
+    button: s.cta.label,
+    link: s.cta.href,
+    video: s.video ?? '',
     photo: s.photo ? (await getImage({ src: heroPhoto(s.photo)!, width: 480 })).src : '',
   })));
   return new Response(JSON.stringify(list), { headers: { 'Content-Type': 'application/json' } });

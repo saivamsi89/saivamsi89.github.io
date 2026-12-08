@@ -1,9 +1,10 @@
 // Content managed in the PHP dashboard (Bluehost build only: PUBLIC_DYNAMIC=1).
 export type DynSlide = { id: string; image: string; title: string; accent: string; bullets: string[]; buttonLabel: string; buttonLink: string };
-export type DynProduct = { id: string; image: string; name: string; category: string; description: string };
-export type DynBuiltin = Record<string, { image?: string; hidden?: boolean }>;
+export type DynProduct = { id: string; image: string; model?: string; name: string; category: string; description: string };
+export type DynBuiltin = Record<string, { image?: string; video?: string; videoOff?: boolean; hidden?: boolean; full?: boolean; fullCta?: boolean; title?: string; accent?: string; bullets?: string[]; buttonLabel?: string; buttonLink?: string }>;
 export type DynVideo = { file?: string; label?: string; title?: string; text?: string; button?: string; hidden?: boolean };
-export type DynContent = { showBuiltinSlides: boolean; video?: DynVideo; builtin?: DynBuiltin; slides: DynSlide[]; products: DynProduct[] };
+export type DynInsight = { id: string; title: string; tags?: string[]; summary?: string; body: string; image?: string; date?: string };
+export type DynContent = { insights?: DynInsight[]; blogs?: DynInsight[]; showBuiltinSlides: boolean; video?: DynVideo; builtin?: DynBuiltin; slides: DynSlide[]; products: DynProduct[] };
 
 export const dynamicEnabled = import.meta.env.PUBLIC_DYNAMIC === '1';
 
@@ -19,4 +20,5 @@ export async function loadContent(): Promise<DynContent | null> {
 
 export const safeImage = (s: string) => (/^\/uploads\/[a-z0-9]+\.(webp|jpg|png)$/.test(s) ? s : '');
 export const safeVideo = (s: string) => (/^\/uploads\/[a-f0-9]+\.(mp4|webm)$/.test(s) ? s : '');
+export const safeModel = (s: string) => (/^\/uploads\/[a-f0-9]+\.glb$/.test(s) ? s : '');
 export const safeLink = (s: string) => (/^(\/(?!\/)|https:\/\/)/.test(s) ? s : '/contact');

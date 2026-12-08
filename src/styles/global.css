@@ -163,6 +163,8 @@
 @layer components {
   .container-x { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
   .section { @apply py-16 sm:py-24; }
+  /* the home page is long, so its sections sit closer together */
+  .home-tight .section { @apply py-10 sm:py-14; }
 
   .eyebrow {
     @apply inline-flex items-center gap-2 font-sans text-xs font-semibold uppercase tracking-[0.18em] text-accent;
@@ -267,6 +269,10 @@
   background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 50%), rgb(47 217 50 / 0.10), transparent 60%);
 }
 [data-spotlight]:hover::after { opacity: 1; }
+
+/* Cards keep their own stacking context so hover decorations stay behind the text */
+.fx, .vt, .why, .card-hover { position: relative; isolation: isolate; }
+.card-hover { overflow: hidden; }
 
 /* Glowing trace border on hover: add .trace to a card */
 .trace { position: relative; }

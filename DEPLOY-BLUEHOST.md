@@ -25,10 +25,11 @@ This creates **nanofab-bluehost.zip**.
 ## Using the dashboard (/admin/)
 | Tab | What you can do |
 |---|---|
-| Scrolling banners | The 5 home-page banners are listed with their headlines: replace the photo behind each one, restore the original, or hide a banner |
-| Home video | Upload one MP4/WebM video (ideally under 40 MB, limit 100 MB) with a heading and text; it shows in its own section on the home page |
-| Products | Upload product image, name, category and description. They appear on the Products page |
-| Enquiries & emails | Read contact/BOM submissions and visitor emails, download attachments, export CSV, delete |
+| Overview | Stats, a set-up checklist and your latest enquiries |
+| Home banners | For each of the 5 home-page banners: replace the photo (auto-cropped to 16:9), add a background video (desktop), edit the headline, bullets and button, or hide it |
+| Home video | Upload one MP4/WebM with a label, heading, text and button for the "See how we build" section |
+| Products | Add, edit, reorder and delete products (photo, name, category, description) |
+| Enquiries | Read contact/BOM submissions and visitor emails, download attachments, export CSV, delete |
 | Settings | Notification email, password |
 
 Changes show on the website immediately. Upload only images and videos you have the right to use. If a large video upload fails, ask Bluehost to raise `upload_max_filesize`/`post_max_size`; `admin/.user.ini` already requests 100 MB.

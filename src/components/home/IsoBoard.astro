@@ -1,81 +1,127 @@
 ---
-// Original isometric illustration: a circuit board with floating components, a glowing network and
-// drifting labels. Pure SVG + CSS, no images. Decorative (aria-hidden); respects reduced motion.
-// Isometric helper: grid (x, y) and height z -> screen position.
+// Original isometric illustration: a multilayer circuit board with detailed components, an IoT antenna,
+// a glowing network with data packets, and drifting labels. Pure SVG + CSS (no images); decorative;
+// motion respects reduced-motion. Tilts gently toward the pointer on desktop.
 const U = 29, CX = 300, CY = 120;
 const P = (x: number, y: number, z = 0): [number, number] => [CX + (x - y) * 0.866 * U, CY + (x + y) * 0.5 * U - z * U];
 const pts = (a: [number, number][]) => a.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' ');
+const flat = (x: number, y: number, z: number, s = 1) => { const [e, f] = P(x, y, z); return `matrix(${0.866 * s} ${0.5 * s} ${-0.866 * s} ${0.5 * s} ${e.toFixed(1)} ${f.toFixed(1)})`; };
 
-type Box = { x: number; y: number; w: number; d: number; h: number; z?: number; top: string; left: string; right: string; pins?: string; fl?: number };
+type Box = { x: number; y: number; w: number; d: number; h: number; z?: number; top: string; left: string; right: string; fl?: number; pins?: boolean; die?: string };
 const box = (b: Box) => {
   const z0 = b.z ?? 0, z1 = z0 + b.h;
   return {
-    ...b,
-    key: b.x + b.y,
+    ...b, z1, key: b.x + b.y + b.w * 0.01,
     ptop: pts([P(b.x, b.y, z1), P(b.x + b.w, b.y, z1), P(b.x + b.w, b.y + b.d, z1), P(b.x, b.y + b.d, z1)]),
     pleft: pts([P(b.x, b.y + b.d, z1), P(b.x + b.w, b.y + b.d, z1), P(b.x + b.w, b.y + b.d, z0), P(b.x, b.y + b.d, z0)]),
     pright: pts([P(b.x + b.w, b.y, z1), P(b.x + b.w, b.y + b.d, z1), P(b.x + b.w, b.y + b.d, z0), P(b.x + b.w, b.y, z0)]),
+    pdie: b.die ? pts([P(b.x + b.w * 0.22, b.y + b.d * 0.22, z1), P(b.x + b.w * 0.78, b.y + b.d * 0.22, z1), P(b.x + b.w * 0.78, b.y + b.d * 0.78, z1), P(b.x + b.w * 0.22, b.y + b.d * 0.78, z1)]) : '',
+    pinLines: b.pins ? [...Array(7)].flatMap((_, i) => {
+      const t = (i + 0.7) / 7.4, a = P(b.x + b.w * t, b.y + b.d, z0 + b.h * 0.45), c = P(b.x + b.w * t, b.y + b.d + 0.28, z0 + b.h * 0.2);
+      const r1 = P(b.x + b.w, b.y + b.d * t, z0 + b.h * 0.45), r2 = P(b.x + b.w + 0.28, b.y + b.d * t, z0 + b.h * 0.2);
+      return [pts([a, c]), pts([r1, r2])];
+    }) : [],
   };
 };
-const board = box({ x: 0, y: 0, w: 10, d: 10, h: 0.7, top: '#24104f', left: '#0f0526', right: '#170838' });
+
+const board = box({ x: 0, y: 0, w: 10, d: 10, h: 0.7, top: '', left: '', right: '' });
 const parts = [
-  box({ x: 3.6, y: 3.6, w: 2.8, d: 2.8, h: 0.55, z: 0.7, top: '#15122b', left: '#0a0818', right: '#0e0b20', pins: '#aab', fl: 0 }),
-  box({ x: 7, y: 1.2, w: 1.6, d: 0.9, h: 0.4, z: 0.7, top: '#2d2a4a', left: '#1b1930', right: '#221f3a', pins: '#aab', fl: 1 }),
-  box({ x: 7, y: 2.7, w: 1.6, d: 0.9, h: 0.4, z: 0.7, top: '#2d2a4a', left: '#1b1930', right: '#221f3a', pins: '#aab', fl: 2 }),
-  box({ x: 1.2, y: 6.8, w: 1.5, d: 1.5, h: 0.5, z: 0.7, top: '#6d4cff', left: '#4a2fc0', right: '#5a3ce0', fl: 3 }),
-  box({ x: 7.2, y: 7.2, w: 1.8, d: 1.2, h: 0.5, z: 0.7, top: '#dfe3ee', left: '#9aa1b5', right: '#b9bfd0', fl: 4 }),
-  box({ x: 1.4, y: 1.2, w: 0.8, d: 1.6, h: 0.35, z: 0.7, top: '#3b82f6', left: '#2457b8', right: '#2f6ad8', fl: 5 }),
-  box({ x: 2.6, y: 1.2, w: 0.8, d: 1.6, h: 0.35, z: 0.7, top: '#3b82f6', left: '#2457b8', right: '#2f6ad8', fl: 6 }),
-  box({ x: 4.6, y: 8.6, w: 2.6, d: 0.9, h: 0.8, z: 0.7, top: '#1a1a24', left: '#0c0c12', right: '#13131b', fl: 7 }),
+  box({ x: 3.4, y: 3.4, w: 3.2, d: 3.2, h: 0.6, z: 0.7, top: '#16122f', left: '#0a0818', right: '#0e0b20', fl: 0, pins: true, die: '#262150' }),
+  box({ x: 7, y: 1.1, w: 1.7, d: 1, h: 0.4, z: 0.7, top: '#2d2a4a', left: '#1b1930', right: '#221f3a', fl: 1, pins: true }),
+  box({ x: 7, y: 2.7, w: 1.7, d: 1, h: 0.4, z: 0.7, top: '#2d2a4a', left: '#1b1930', right: '#221f3a', fl: 2, pins: true }),
+  box({ x: 1.1, y: 6.7, w: 1.6, d: 1.6, h: 0.55, z: 0.7, top: '#7c5cff', left: '#4a2fc0', right: '#5a3ce0', fl: 3 }),
+  box({ x: 1.4, y: 1.1, w: 0.8, d: 1.7, h: 0.35, z: 0.7, top: '#3b82f6', left: '#2457b8', right: '#2f6ad8', fl: 5 }),
+  box({ x: 2.6, y: 1.1, w: 0.8, d: 1.7, h: 0.35, z: 0.7, top: '#3b82f6', left: '#2457b8', right: '#2f6ad8', fl: 6 }),
+  box({ x: 4.5, y: 8.5, w: 2.7, d: 1, h: 0.85, z: 0.7, top: '#1a1a24', left: '#0c0c12', right: '#13131b', fl: 7 }),
+  // heat-sink: base plus fins
+  box({ x: 7.2, y: 6.9, w: 1.8, d: 1.5, h: 0.2, z: 0.7, top: '#c9ced9', left: '#8e95a8', right: '#a9afc0', fl: 4 }),
+  ...[0, 1, 2, 3, 4].map((i) => box({ x: 7.28, y: 6.98 + i * 0.29, w: 1.64, d: 0.1, h: 0.55, z: 0.9, top: '#e6e9f1', left: '#98a0b5', right: '#b4bacb', fl: 4 })),
+  // resistors
+  ...[[3, 8.2], [3.7, 8.2], [8.4, 4.9], [8.4, 5.4]].map(([x, y], i) => box({ x, y, w: 0.3, d: 0.8, h: 0.18, z: 0.7, top: '#e6d3a3', left: '#b49d63', right: '#c8b278', fl: 8 + i })),
+  // status LED
+  box({ x: 8.9, y: 3.9, w: 0.4, d: 0.4, h: 0.25, z: 0.7, top: '#7ee881', left: '#1f8f24', right: '#2ab330', fl: 12 }),
 ].sort((a, b) => a.key - b.key);
-// cylinders (capacitors): grid x, y, radius, height, colours
 const caps = [
-  { x: 2.2, y: 4.6, r: 0.9, h: 1.7, c: '#f2b705', s: '#c48f00', fl: 8 },
-  { x: 5.6, y: 1.6, r: 0.8, h: 1.9, c: '#8b5cf6', s: '#6236c9', fl: 9 },
-  { x: 8.2, y: 5.2, r: 0.8, h: 1.6, c: '#f2b705', s: '#c48f00', fl: 10 },
-  { x: 8.6, y: 8.6, r: 0.7, h: 1.2, c: '#cfd2dc', s: '#8f95aa', fl: 11 },
-];
-// traces on the board (data-flow lines), in grid coordinates at board height
+  { x: 2.2, y: 4.7, r: 0.9, h: 1.7, c: '#f7c21a', s: '#c48f00', fl: 8 },
+  { x: 5.6, y: 1.5, r: 0.8, h: 1.9, c: '#9a73ff', s: '#6236c9', fl: 9 },
+  { x: 8.2, y: 5.8, r: 0.0, h: 0, c: '', s: '', fl: 10 },
+  { x: 7.9, y: 0.7 + 0, r: 0, h: 0, c: '', s: '', fl: 11 },
+  { x: 3.5, y: 9.1, r: 0.0, h: 0, c: '', s: '', fl: 10 },
+  { x: 8.3, y: 4.2, r: 0.55, h: 1.1, c: '#f7c21a', s: '#c48f00', fl: 10 },
+  { x: 1.2, y: 8.9, r: 0.6, h: 1.2, c: '#dfe3ee', s: '#8f95aa', fl: 11 },
+].filter((c) => c.r > 0);
+const ellipse = (x: number, y: number, r: number, z: number) => { const [cx, cy] = P(x, y, z); return { cx, cy, rx: r * U * 0.98, ry: r * U * 0.56 }; };
+
 const traces = [
-  [[5, 3.6], [5, 1.6], [6.2, 1.6]], [[6.4, 5], [8.2, 5], [8.2, 5.2]], [[5, 6.4], [5, 8.6]], [[3.6, 5], [2.2, 5], [2.2, 4.8]],
-  [[6.4, 4.2], [7.8, 4.2], [7.8, 2.9]], [[3.6, 4.2], [3, 4.2], [3, 2.8]], [[6, 6.4], [6, 7.6], [7.2, 7.6]],
+  [[5, 3.4], [5, 1.5], [6.6, 1.5]], [[6.6, 5], [8.3, 5], [8.3, 4.4]], [[5, 6.6], [5, 8.5]], [[3.4, 5], [2.2, 5], [2.2, 4.9]],
+  [[6.6, 4.2], [7.9, 4.2], [7.9, 3.3]], [[3.4, 4.2], [2.9, 4.2], [2.9, 2.8]], [[6, 6.6], [6, 7.7], [7.2, 7.7]],
+  [[4.2, 3.4], [4.2, 2.2], [3.6, 2.2]], [[4.2, 6.6], [4.2, 7.4], [1.9, 7.4]], [[6.6, 5.6], [7.5, 5.6], [7.5, 6.9]], [[3.4, 5.8], [1.2, 5.8], [1.2, 6.6]],
+  [[8.7, 1.1], [9.4, 1.1], [9.4, 3.9]],
 ].map((t, i) => ({ pl: pts(t.map(([x, y]) => P(x, y, 0.72))), i }));
-// network backdrop
+const vias = [[5, 1.5], [8.3, 4.4], [5, 8.5], [2.2, 4.9], [7.9, 3.3], [2.9, 2.8], [7.2, 7.7], [3.6, 2.2], [1.9, 7.4], [7.5, 6.9], [1.2, 6.6], [9.4, 3.9]].map(([x, y]) => P(x, y, 0.73));
+const pads1 = [...Array(9)].map((_, i) => pts([P(4.6 + i * 0.5, 9.45, 0.71), P(4.9 + i * 0.5, 9.45, 0.71), P(4.9 + i * 0.5, 9.9, 0.71), P(4.6 + i * 0.5, 9.9, 0.71)]));
+const pads2 = [...Array(8)].map((_, i) => pts([P(9.45, 4.2 + i * 0.55, 0.71), P(9.9, 4.2 + i * 0.55, 0.71), P(9.9, 4.5 + i * 0.55, 0.71), P(9.45, 4.5 + i * 0.55, 0.71)]));
+const screws = [[0.6, 0.6], [9.4, 0.6], [0.6, 9.4], [9.4, 9.4]].map(([x, y]) => ellipse(x, y, 0.3, 0.72));
+const [ax, ay] = P(9.35, 0.65, 0.7), [atx, aty] = P(9.35, 0.65, 3.1);
+const layer = (z: number, i: number) => ({ pl: pts([P(-0.4, -0.4, z), P(10.4, -0.4, z), P(10.4, 10.4, z), P(-0.4, 10.4, z)]), i });
+const layers = [layer(3.6, 0), layer(4.6, 1)];
+
 const nodes: [number, number][] = [[70, 150], [130, 60], [230, 30], [370, 40], [480, 85], [545, 190], [520, 310], [440, 420], [300, 470], [160, 420], [85, 320], [210, 120], [400, 150], [470, 250]];
 const links = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 0], [1, 11], [3, 12], [5, 13], [11, 12], [12, 13], [10, 9]];
 const labels = [
   { t: 'IoT', x: 30, y: 170, d: 0 }, { t: 'AI', x: 480, y: 100, d: 1 }, { t: 'Firmware', x: 450, y: 430, d: 2 }, { t: 'Sensors', x: 40, y: 430, d: 3 }, { t: '5G', x: 230, y: 40, d: 4 },
 ];
-const ellipse = (x: number, y: number, r: number, z: number) => { const [cx, cy] = P(x, y, z); return { cx, cy, rx: r * U * 0.98, ry: r * U * 0.56 }; };
 const [bx, by] = P(5, 5, 0);
+const [cpx, cpy] = P(5, 5, 1.3);
 ---
-<svg viewBox="0 0 600 520" class="iso" role="img" aria-label="Illustration of a circuit board connected to a network" aria-hidden="true">
+<div class="iso-wrap">
+<svg viewBox="0 0 600 520" class="iso" role="img" aria-label="Illustration of a multilayer circuit board connected to a network" aria-hidden="true">
   <defs>
-    <radialGradient id="iso-globe" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#0ac30d" stop-opacity=".16" /><stop offset="70%" stop-color="#0ac30d" stop-opacity=".07" /><stop offset="100%" stop-color="#0ac30d" stop-opacity="0" /></radialGradient>
+    <radialGradient id="iso-globe" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#0ac30d" stop-opacity=".18" /><stop offset="70%" stop-color="#0ac30d" stop-opacity=".07" /><stop offset="100%" stop-color="#0ac30d" stop-opacity="0" /></radialGradient>
+    <linearGradient id="iso-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3b1d85" /><stop offset="55%" stop-color="#271055" /><stop offset="100%" stop-color="#1b0b40" /></linearGradient>
+    <linearGradient id="iso-side" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a0942" /><stop offset="100%" stop-color="#0b0322" /></linearGradient>
+    <radialGradient id="iso-cpu" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#7ee881" stop-opacity=".55" /><stop offset="100%" stop-color="#7ee881" stop-opacity="0" /></radialGradient>
     <filter id="iso-blur" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="9" /></filter>
   </defs>
+
   <circle cx="300" cy="260" r="235" fill="url(#iso-globe)" />
   <circle class="ring" cx="300" cy="260" r="248" fill="none" stroke="#0ac30d" stroke-opacity=".35" stroke-dasharray="3 9" />
   <circle class="ring r2" cx="300" cy="260" r="205" fill="none" stroke="#7c3aed" stroke-opacity=".25" stroke-dasharray="2 12" />
-  <g stroke="#0ac30d" stroke-opacity=".28" stroke-width="1">
+  <g stroke="#0ac30d" stroke-opacity=".26" stroke-width="1">
     {links.map(([a, b]) => <line x1={nodes[a][0]} y1={nodes[a][1]} x2={nodes[b][0]} y2={nodes[b][1]} />)}
+  </g>
+  <g stroke="#7ee881" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 22">
+    {links.map(([a, b], i) => <line class="pkt" style={`--d:${(i * 0.23).toFixed(2)}s`} x1={nodes[a][0]} y1={nodes[a][1]} x2={nodes[b][0]} y2={nodes[b][1]} />)}
   </g>
   {nodes.map(([x, y], i) => (
     <g class="node" style={`--d:${(i * 0.37).toFixed(2)}s`}><circle cx={x} cy={y} r="9" fill="#0ac30d" fill-opacity=".18" class="halo" /><circle cx={x} cy={y} r="4" fill="#0ac30d" /></g>
   ))}
 
-  <ellipse cx={bx} cy={by + 172} rx="215" ry="38" fill="#10042a" opacity=".28" filter="url(#iso-blur)" />
+  <ellipse cx={bx} cy={by + 172} rx="215" ry="38" fill="#10042a" opacity=".3" filter="url(#iso-blur)" />
+
+  <g class="layers">
+    {layers.map((l) => <polygon class="layer" style={`--d:${l.i * 0.9}s`} points={l.pl} fill="#7ee881" fill-opacity=".05" stroke="#7ee881" stroke-opacity=".5" stroke-width="1.2" stroke-dasharray="5 6" />)}
+  </g>
+
   <g class="board">
-    <polygon points={board.pleft} fill="#0f0526" />
-    <polygon points={board.pright} fill="#170838" />
-    <polygon points={board.ptop} fill="#24104f" stroke="#3a1d7a" stroke-width="1.5" />
-    {traces.map((t) => <polyline points={t.pl} fill="none" stroke="#0ac30d" stroke-opacity=".35" stroke-width="2.5" stroke-linejoin="round" />)}
-    {traces.map((t) => <polyline points={t.pl} fill="none" stroke="#7ee881" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="5 18" class="flow" style={`--d:${t.i * 0.4}s`} />)}
-    {/* gold edge connector */}
-    <polygon points={pts([P(1.5, 10, 0.7), P(4, 10, 0.7), P(4, 10, 0.2), P(1.5, 10, 0.2)])} fill="#d8a516" />
+    <polygon points={board.pleft} fill="url(#iso-side)" />
+    <polygon points={board.pright} fill="#150736" />
+    <polygon points={board.ptop} fill="url(#iso-top)" stroke="#4b2a9a" stroke-width="1.5" />
+    <polygon points={pts([P(0.35, 0.35, 0.71), P(9.65, 0.35, 0.71), P(9.65, 9.65, 0.71), P(0.35, 9.65, 0.71)])} fill="none" stroke="#7ee881" stroke-opacity=".18" stroke-width="1" />
+    {pads1.map((p) => <polygon points={p} fill="#e0b21d" />)}
+    {pads2.map((p) => <polygon points={p} fill="#e0b21d" />)}
+    {screws.map((s) => <g><ellipse cx={s.cx} cy={s.cy} rx={s.rx} ry={s.ry} fill="#0b0322" stroke="#8a6be0" stroke-width="1.2" /><ellipse cx={s.cx} cy={s.cy} rx={s.rx * 0.45} ry={s.ry * 0.45} fill="#3b2a78" /></g>)}
+    {traces.map((t) => <polyline points={t.pl} fill="none" stroke="#0ac30d" stroke-opacity=".4" stroke-width="2.6" stroke-linejoin="round" />)}
+    {traces.map((t) => <polyline class="flow" points={t.pl} fill="none" stroke="#9af5a0" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="5 18" style={`--d:${t.i * 0.33}s`} />)}
+    {vias.map(([x, y]) => <circle cx={x} cy={y} r="3.4" fill="#0ac30d" stroke="#d7ffd9" stroke-width="1" />)}
+    <text transform={flat(0.9, 3.35, 0.72)} font-family="monospace" font-size="8.5" letter-spacing="1.4" fill="#ffffff" fill-opacity=".4">NANOFAB</text>
+    <ellipse cx={P(5, 5, 0.9)[0]} cy={P(5, 5, 0.9)[1]} rx="62" ry="36" fill="url(#iso-cpu)" class="cpuglow" />
     {parts.map((p) => (
-      <g class="part" style={`--d:${(p.fl! * 0.31).toFixed(2)}s`}>
+      <g class="part" style={`--d:${((p.fl ?? 0) * 0.31).toFixed(2)}s`}>
         <polygon points={p.pleft} style={`fill:${p.left}`} /><polygon points={p.pright} style={`fill:${p.right}`} /><polygon points={p.ptop} style={`fill:${p.top}`} />
+        <polygon points={p.ptop} fill="#ffffff" fill-opacity=".07" />
+        {p.pdie && <polygon points={p.pdie} style={`fill:${p.die}`} stroke="#7ee881" stroke-opacity=".35" stroke-width=".8" />}
+        {p.pinLines.map((l) => <polyline points={l} stroke="#c3c8d8" stroke-width="1.3" stroke-linecap="round" fill="none" />)}
       </g>
     ))}
     {caps.map((c) => {
@@ -84,12 +130,22 @@ const [bx, by] = P(5, 5, 0);
         <g class="part" style={`--d:${(c.fl * 0.31).toFixed(2)}s`}>
           <ellipse cx={b.cx} cy={b.cy} rx={b.rx} ry={b.ry} fill={c.s} />
           <rect x={b.cx - b.rx} y={t.cy} width={b.rx * 2} height={b.cy - t.cy} fill={c.s} />
+          <rect x={b.cx - b.rx * 0.62} y={t.cy + 3} width={b.rx * 0.28} height={b.cy - t.cy - 4} fill="#ffffff" fill-opacity=".22" />
           <ellipse cx={t.cx} cy={t.cy} rx={t.rx} ry={t.ry} fill={c.c} />
+          <ellipse cx={t.cx} cy={t.cy} rx={t.rx * 0.72} ry={t.ry * 0.72} fill="none" stroke="#000" stroke-opacity=".2" />
         </g>
       );
     })}
-    <g class="cpu"><text x={P(5, 5, 1.25)[0]} y={P(5, 5, 1.25)[1] + 4} text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#7ee881" transform={`skewY(0)`}>CPU</text></g>
+    <g class="led"><circle cx={P(9.1, 4.1, 1)[0]} cy={P(9.1, 4.1, 1)[1]} r="9" fill="#7ee881" fill-opacity=".4" /></g>
+    <g class="cpu"><text transform={flat(5, 5, 1.31, 1.05)} x="-13" y="4" font-family="monospace" font-size="12" font-weight="700" letter-spacing="1" fill="#7ee881">CPU</text></g>
+    <g class="ant">
+      <line x1={ax} y1={ay} x2={atx} y2={aty} stroke="#c3c8d8" stroke-width="3" stroke-linecap="round" />
+      <circle cx={atx} cy={aty} r="4.5" fill="#7ee881" />
+      <circle class="wave" cx={atx} cy={aty} r="8" fill="none" stroke="#7ee881" stroke-width="1.6" />
+      <circle class="wave w2" cx={atx} cy={aty} r="8" fill="none" stroke="#7ee881" stroke-width="1.6" />
+    </g>
   </g>
+
   {labels.map((l) => (
     <g class="tag" style={`--d:${l.d * 0.8}s`}>
       <rect x={l.x - 6} y={l.y - 18} width={l.t.length * 8.5 + 24} height="28" rx="14" fill="#10042a" fill-opacity=".92" stroke="#0ac30d" stroke-opacity=".6" />
@@ -98,22 +154,51 @@ const [bx, by] = P(5, 5, 0);
     </g>
   ))}
 </svg>
+</div>
 <style>
-  .iso { width: 100%; height: auto; overflow: visible; }
+  .iso-wrap { perspective: 1100px; }
+  .iso { width: 100%; height: auto; overflow: visible; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s ease-out; will-change: transform; }
   .ring { transform-origin: 300px 260px; animation: iso-spin 60s linear infinite; }
   .ring.r2 { animation-duration: 90s; animation-direction: reverse; }
   .node .halo { transform-box: fill-box; transform-origin: center; animation: iso-pulse 2.8s ease-in-out infinite; animation-delay: var(--d); }
+  .pkt { animation: iso-pkt 2.4s linear infinite; animation-delay: var(--d); }
   .part { animation: iso-float 4.5s ease-in-out infinite; animation-delay: var(--d); }
   .board { animation: iso-board 7s ease-in-out infinite; }
+  .layer { animation: iso-layer 6s ease-in-out infinite; animation-delay: var(--d); }
   .flow { animation: iso-flow 1.6s linear infinite; animation-delay: var(--d); }
   .cpu { animation: iso-glow 2.4s ease-in-out infinite; }
+  .cpuglow { transform-box: fill-box; transform-origin: center; animation: iso-breathe 3s ease-in-out infinite; }
+  .led { animation: iso-blink 1.4s steps(1) infinite; }
+  .wave { transform-box: fill-box; transform-origin: center; animation: iso-wave 2.4s ease-out infinite; }
+  .wave.w2 { animation-delay: 1.2s; }
   .tag { animation: iso-drift 6s ease-in-out infinite; animation-delay: var(--d); }
   @keyframes iso-spin { to { transform: rotate(360deg); } }
   @keyframes iso-pulse { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(2.4); opacity: 0; } }
+  @keyframes iso-pkt { to { stroke-dashoffset: -50; } }
   @keyframes iso-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
   @keyframes iso-board { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  @keyframes iso-layer { 0%, 100% { transform: translateY(0); opacity: .9; } 50% { transform: translateY(-9px); opacity: .45; } }
   @keyframes iso-flow { to { stroke-dashoffset: -23; } }
   @keyframes iso-glow { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+  @keyframes iso-breathe { 0%, 100% { opacity: .55; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.1); } }
+  @keyframes iso-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .15; } }
+  @keyframes iso-wave { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(4.2); opacity: 0; } }
   @keyframes iso-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(0, -9px); } }
-  @media (prefers-reduced-motion: reduce) { .ring, .node .halo, .part, .board, .flow, .cpu, .tag { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .ring, .node .halo, .pkt, .part, .board, .layer, .flow, .cpu, .cpuglow, .led, .wave, .tag { animation: none !important; } .iso { transform: none !important; transition: none; } }
 </style>
+<script>
+  // Gentle 3D tilt toward the pointer (desktop pointers only)
+  if (matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll<HTMLElement>('.iso-wrap').forEach((wrap) => {
+      const svg = wrap.querySelector<SVGElement>('.iso')!;
+      const area = wrap.closest('section') ?? wrap;
+      area.addEventListener('pointermove', (e) => {
+        const r = wrap.getBoundingClientRect();
+        const x = ((e as PointerEvent).clientX - r.left) / r.width - 0.5, y = ((e as PointerEvent).clientY - r.top) / r.height - 0.5;
+        svg.style.setProperty('--ry', `${(Math.max(-1, Math.min(1, x)) * 9).toFixed(2)}deg`);
+        svg.style.setProperty('--rx', `${(Math.max(-1, Math.min(1, -y)) * 7).toFixed(2)}deg`);
+      });
+      area.addEventListener('pointerleave', () => { svg.style.removeProperty('--rx'); svg.style.removeProperty('--ry'); });
+    });
+  }
+</script>

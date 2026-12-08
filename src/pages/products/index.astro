@@ -41,7 +41,7 @@ const willInclude = [
     </div>
     <template id="product-template">
       <article class="card card-hover flex flex-col overflow-hidden p-0">
-        <div class="aspect-[4/3] bg-surface-2"><img alt="" loading="lazy" class="size-full object-cover" /></div>
+        <div class="relative aspect-[4/3] bg-surface-2"><img alt="" loading="lazy" class="size-full object-cover" /><button type="button" class="p-3d absolute right-3 bottom-3 hidden items-center gap-2 rounded-full bg-ink-950/85 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur hover:bg-ink-900"><span aria-hidden="true">⟳</span> View in 3D</button></div>
         <div class="flex flex-1 flex-col p-6">
           <p class="p-cat font-mono text-xs tracking-wider text-accent uppercase"></p>
           <h3 class="p-name mt-2 text-lg"></h3>
@@ -51,6 +51,14 @@ const willInclude = [
       </article>
     </template>
   </section>
+
+  <!-- 3D viewer for products that have a model -->
+  <dialog id="model-modal" class="m-auto w-[min(960px,94vw)] rounded-panel border border-line bg-surface p-0 backdrop:bg-ink-950/80" aria-label="3D product viewer">
+    <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3"><p class="mv-title font-display text-lg font-semibold"></p>
+      <form method="dialog"><button class="btn btn-outline btn-sm" aria-label="Close 3D viewer">Close</button></form></div>
+    <div class="mv-stage relative h-[min(68vh,560px)] bg-surface-2"><p class="mv-note absolute inset-0 grid place-items-center text-sm text-fg-muted">Loading 3D model…</p></div>
+    <p class="px-5 py-3 text-xs text-fg-subtle">Drag to turn · scroll to zoom</p>
+  </dialog>
 
   <section class="section">
     <div class="container-x">
@@ -131,7 +139,7 @@ const willInclude = [
   .chip.is-on { background: var(--color-fg); color: var(--color-surface); border-color: var(--color-fg); }
 </style>
 <script>
-  import { loadContent, safeImage } from '@/lib/dynamic';
+  import { loadContent, safeImage, safeModel } from '@/lib/dynamic';
   loadContent().then((content) => {
     const items = (content?.products ?? []).filter((p) => safeImage(p.image));
     const section = document.getElementById('dyn-products');
@@ -144,10 +152,30 @@ const willInclude = [
       el.querySelector('.p-name')!.textContent = p.name;
       el.querySelector('.p-desc')!.textContent = p.description;
       el.querySelector<HTMLAnchorElement>('.p-cta')!.href = `/contact?${new URLSearchParams({ service: 'Products & Quotation', product: p.name })}`;
+      const model = safeModel(p.model ?? '');
+      if (model) {
+        const b = el.querySelector<HTMLButtonElement>('.p-3d')!; b.classList.remove('hidden'); b.classList.add('inline-flex');
+        b.addEventListener('click', () => openModel(model, p.name));
+      }
       section.querySelector('.dyn-grid')!.append(el);
     }
     section.hidden = false;
   });
+
+  let viewer: { dispose: () => void } | null = null;
+  const modal = document.getElementById('model-modal') as HTMLDialogElement;
+  async function openModel(url: string, name: string) {
+    const stage = modal.querySelector<HTMLElement>('.mv-stage')!, note = modal.querySelector<HTMLElement>('.mv-note')!;
+    modal.querySelector('.mv-title')!.textContent = name; note.hidden = false; note.textContent = 'Loading 3D model…';
+    modal.showModal();
+    try {
+      const { mountModel } = await import('@/lib/modelviewer');
+      viewer?.dispose();
+      viewer = mountModel(stage, url, (s) => { if (s === 'ready') note.hidden = true; else note.textContent = 'Sorry, this 3D model could not be shown.'; });
+    } catch { note.textContent = 'Your browser can’t show 3D models.'; }
+  }
+  modal.addEventListener('close', () => { viewer?.dispose(); viewer = null; });
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
 
   const filters = document.getElementById('filters');
   filters?.addEventListener('click', (e) => {

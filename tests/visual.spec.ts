@@ -10,6 +10,7 @@ for (const scheme of ['light', 'dark'] as const) {
   for (const path of pages) {
     test(`visual: ${path} (${scheme})`, async ({ page, isMobile }) => {
       test.skip(isMobile, 'baselines are desktop');
+      test.setTimeout(120_000);
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
@@ -20,7 +21,7 @@ for (const scheme of ['light', 'dark'] as const) {
         fullPage: true,
         animations: 'disabled',
         maxDiffPixelRatio: 0.01,
-        timeout: 20_000, // the home page is ~11,000px tall
+        timeout: 60_000, // the home page is ~11,000px tall; generous because the whole suite runs in parallel
       });
     });
   }

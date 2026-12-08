@@ -11,19 +11,21 @@ interface Props {
   crumbs?: { label: string; href?: string }[];
   art?: 'showcase' | 'boards' | 'iot' | 'lighting' | 'assembly';
   photo?: string; // file in src/assets/hero/, listed in data/credits.ts
+  wideArt?: boolean; // give the picture half of the banner (for detailed pictures)
 }
-const { eyebrow, title, lead, crumbs = [], art, photo } = Astro.props;
-const pictured = !!(art || photo);
+const { eyebrow, title, lead, crumbs = [], art, photo, wideArt } = Astro.props;
+const customArt = Astro.slots.has('art'); // a page can supply its own picture through <Fragment slot="art">
+const pictured = !!(art || photo || customArt);
 ---
 <section class="page-hero on-dark bg-grad-hero relative isolate overflow-hidden">
   <div class="bg-grid mask-fade absolute inset-0 -z-10 opacity-50" aria-hidden="true"></div>
   {photo && (
-    <div class="page-photo absolute inset-y-0 right-0 -z-10 hidden w-[58%] lg:block" aria-hidden="true">
-      <Image src={heroPhoto(photo)!} alt="" widths={[960, 1440, 1920]} sizes="58vw" loading="eager" class="size-full object-cover" />
+    <div class:list={['page-photo absolute inset-y-0 right-0 -z-10 hidden lg:block', wideArt ? 'wide w-[70%]' : 'w-[58%]']} aria-hidden="true">
+      <Image src={heroPhoto(photo)!} alt="" widths={[960, 1440, 1920, 2528]} sizes={wideArt ? '70vw' : '58vw'} loading="eager" class="size-full object-cover" />
     </div>
   )}
   <div class:list={['container-x relative pt-36 sm:pt-40', pictured ? 'grid items-center gap-8 pb-12 lg:grid-cols-12 lg:gap-10 lg:pb-16' : 'pb-16 sm:pb-20']}>
-    <div class:list={[pictured && 'lg:col-span-7']}>
+    <div class:list={[pictured && (wideArt ? 'lg:col-span-5' : 'lg:col-span-7')]}>
       {crumbs.length > 0 && (
         <nav aria-label="Breadcrumb" class="mb-6 font-mono text-xs text-fg-subtle">
           <a href="/" class="hover:text-white">Home</a>
@@ -41,8 +43,8 @@ const pictured = !!(art || photo);
       <slot />
     </div>
     {pictured && (
-      <div class="relative h-64 sm:h-80 lg:col-span-5 lg:h-[26rem]">
-        {photo
+      <div class:list={['relative', wideArt ? 'lg:col-span-7' : 'lg:col-span-5', customArt ? '' : 'h-64 sm:h-80 lg:h-[26rem]']}>
+        {customArt ? <slot name="art" /> : photo
           ? <Image src={heroPhoto(photo)!} alt="" widths={[640, 960]} sizes="100vw" class="size-full rounded-panel object-cover lg:hidden" />
           : <SlideArt name={art!} />}
       </div>
@@ -51,5 +53,6 @@ const pictured = !!(art || photo);
 </section>
 <style>
   .page-photo { mask-image: linear-gradient(to right, transparent 0%, black 40%); }
+  .page-photo.wide { mask-image: linear-gradient(to right, transparent 0%, rgb(0 0 0 / .45) 18%, black 38%); }
   .page-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(10 2 32 / .35), rgb(10 2 32 / .15) 50%, rgb(10 2 32 / .5)); }
 </style>

@@ -4,49 +4,59 @@ import PageHero from '@/components/PageHero.astro';
 import Icon from '@/components/Icon.astro';
 import CTABand from '@/components/CTABand.astro';
 import { industries } from '@/data/site';
-import { getCaseStudies } from '@/lib/content';
 
-const cs = await getCaseStudies();
-const count = (t: string) => cs.filter((c) => c.data.industry === t).length;
 const grad = ['bg-grad-deep', 'bg-grad-teal', 'bg-grad-ocean', 'bg-grad-showcase', 'bg-grad-night'];
 ---
 <BaseLayout title="Industries" description="Electronic systems for industrial automation, automotive, agriculture, medical, telecommunications, robotics, consumer electronics, and energy and infrastructure.">
   <PageHero
-    art="iot"
+    photo="industries-collage.jpg"
+    wideArt
     eyebrow="Industries"
     title="Engineering Solutions Across Industries"
     lead="We develop and support electronic systems for diverse industrial and commercial applications."
     crumbs={[{ label: 'Industries' }]}
   >
-    <div class="mt-9 flex flex-wrap gap-2">
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href="/contact" class="btn btn-primary">Talk to an Engineer <Icon name="ArrowRight" class="size-4" /></a>
+      <a href="#ind-0" class="btn btn-outline">Explore industries</a>
+    </div>
+  </PageHero>
+
+  <!-- Jump to an industry -->
+  <nav class="border-b border-line bg-surface-2 py-6" aria-label="Jump to an industry">
+    <div class="container-x flex flex-wrap justify-center gap-2">
       {industries.map((ind, i) => (
-        <a href={`#ind-${i}`} class="inline-flex items-center gap-2 rounded-full border border-line bg-white/5 px-3.5 py-1.5 text-sm text-fg-body transition hover:border-signal-400 hover:text-fg">
+        <a href={`#ind-${i}`} class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm text-fg-body transition hover:border-signal-500 hover:text-fg">
           <Icon name={ind.icon} class="size-4 text-accent" />{ind.title}
         </a>
       ))}
     </div>
-  </PageHero>
+  </nav>
 
   <section class="section">
-    <div class="container-x grid gap-5 md:grid-cols-2">
+    <div class="container-x grid items-start gap-5 md:grid-cols-2">
       {industries.map((ind, i) => (
-        <article id={`ind-${i}`} class:list={['ind-card trace on-dark group relative flex min-h-[19rem] scroll-mt-32 flex-col overflow-hidden rounded-panel p-8 sm:p-10', grad[i % grad.length]]} data-reveal>
+        <article id={`ind-${i}`} class:list={['ind-card trace on-dark group relative flex scroll-mt-32 flex-col overflow-hidden rounded-panel p-8 sm:p-10', grad[i % grad.length]]} data-reveal>
           <div class="bg-grid absolute inset-0 opacity-30" aria-hidden="true"></div>
-          <Icon name={ind.icon} class="absolute -right-6 -bottom-8 size-56 text-white/[0.06] transition duration-500 group-hover:scale-110" strokeWidth={1} />
+          <Icon name={ind.icon} class="absolute -right-6 -top-4 size-56 text-white/[0.06] transition duration-500 group-hover:scale-110" strokeWidth={1} />
           <div class="relative flex items-start justify-between gap-4">
             <span class="icon-tile size-14"><Icon name={ind.icon} class="size-7" /></span>
             <span class="font-mono text-xs text-fg-subtle">{String(i + 1).padStart(2, '0')} / {String(industries.length).padStart(2, '0')}</span>
           </div>
           <h2 class="relative mt-8 font-display text-2xl text-fg sm:text-3xl">{ind.title}</h2>
-          <p class="relative mt-3 max-w-md text-fg-muted">{ind.text}</p>
-          <div class="relative mt-auto flex flex-wrap items-center gap-2 pt-8">
-            <span class="mr-1 font-mono text-2xs tracking-[0.16em] text-fg-subtle uppercase">Services</span>
-            {ind.services.map(([label, href]) => (
-              <a href={href} class="rounded-full border border-line px-3 py-1 text-xs text-fg-body transition hover:border-signal-400 hover:text-fg">{label}</a>
-            ))}
-            {count(ind.title) > 0 && (
-              <a href="/case-studies" class="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-accent">{count(ind.title)} case {count(ind.title) === 1 ? 'study' : 'studies'} <Icon name="ArrowRight" class="size-4" /></a>
-            )}
+          <p class="relative mt-3 min-h-[3rem] max-w-md text-fg-muted">{ind.text}</p>
+          <!-- the whole card is the button; the details open here, underneath -->
+          <button type="button" class="ind-toggle relative mt-6 inline-flex items-center gap-2 self-start text-sm font-semibold text-signal-300" aria-expanded="false" aria-controls={`ind-more-${i}`}>
+            <span class="ind-label">Read more</span> <Icon name="ChevronDown" class="ind-chev size-4" />
+          </button>
+          <div class="ind-more relative" id={`ind-more-${i}`}>
+            <div>
+              <p class="ind-detail mt-5 border-t border-white/15 pt-5 leading-relaxed text-fg-body">{ind.detail}</p>
+              <div class="mt-auto flex flex-wrap items-center gap-2 pt-5">
+                <span class="mr-1 font-mono text-2xs tracking-[0.16em] text-fg-subtle uppercase">Services</span>
+                {ind.services.map(([label]) => <span class="rounded-full border border-line px-3 py-1 text-xs text-fg-body">{label}</span>)}
+              </div>
+            </div>
           </div>
         </article>
       ))}
@@ -68,8 +78,39 @@ const grad = ['bg-grad-deep', 'bg-grad-teal', 'bg-grad-ocean', 'bg-grad-showcase
 </BaseLayout>
 
 <style>
+  .ind-card { cursor: pointer; }
+  .ind-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s ease; }
+  .ind-more > div { display: flex; flex-direction: column; overflow: hidden; min-height: 0; visibility: hidden; transition: visibility .4s; }
+  .ind-card.open .ind-more { grid-template-rows: 1fr; flex: 1; } /* the service labels line up along the bottom of a row */
+  .ind-card.open .ind-more > div { visibility: visible; }
+  .ind-card :global(.ind-chev) { transition: transform .3s ease; }
+  .ind-card.open :global(.ind-chev) { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .ind-more, .ind-more > div { transition: none; } }
   /* Highlight the industry the visitor clicked through to */
   .ind-card { transition: box-shadow .3s ease; }
-  .ind-card:hover { transform: translateY(-4px); box-shadow: 0 26px 44px -24px rgb(10 2 32 / .6), 0 0 0 1px color-mix(in srgb, var(--color-signal-400) 45%, transparent); }
+  .ind-card:hover { box-shadow: 0 26px 44px -24px rgb(10 2 32 / .6), 0 0 0 1px color-mix(in srgb, var(--color-signal-400) 45%, transparent); }
   .ind-card:target { outline: 3px solid var(--color-signal-500); outline-offset: 4px; }
 </style>
+
+<script>
+  const cards = [...document.querySelectorAll<HTMLElement>('.ind-card')];
+  const setOpen = (card: HTMLElement, open: boolean) => {
+    card.classList.toggle('open', open);
+    const b = card.querySelector<HTMLButtonElement>('.ind-toggle')!;
+    b.setAttribute('aria-expanded', String(open));
+    b.querySelector('.ind-label')!.textContent = open ? 'Show less' : 'Read more';
+  };
+  cards.forEach((card) => card.addEventListener('click', (e) => {
+    // selecting text inside an open card should not close it
+    if (!(e.target as Element).closest('.ind-toggle') && String(getSelection()).length) return;
+    setOpen(card, !card.classList.contains('open')); // only the card that was clicked
+  }));
+  // arriving from a tile on the home page or a chip above: scroll to that card and open it
+  const jump = () => {
+    if (!location.hash.startsWith('#ind-')) return;
+    const card = document.querySelector<HTMLElement>(location.hash);
+    if (card) { setOpen(card, true); card.scrollIntoView({ block: 'start' }); }
+  };
+  addEventListener('hashchange', jump);
+  if (document.readyState === 'complete') jump(); else addEventListener('load', jump, { once: true });
+</script>

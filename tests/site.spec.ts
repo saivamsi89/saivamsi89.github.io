@@ -132,19 +132,30 @@ test('legal pages show company-detail placeholders until filled', async ({ page 
 });
 
 test.describe('home scroll story', () => {
-  test('advances through all six stages while scrolling', async ({ page }) => {
-    await page.goto('/');
+  test('stage explorer: no long scroll, a click picks a stage and keeps it', async ({ page, isMobile }) => {
+    test.setTimeout(90000);
+    await page.goto('/?storyms=600');
     const story = page.locator('#story');
     await expect(story).toHaveClass(/is-live/);
-    for (const stage of [0, 3, 5]) {
-      await page.evaluate((s) => {
-        const el = document.getElementById('story')!;
-        const top = el.getBoundingClientRect().top + scrollY;
-        scrollTo(0, top + ((s + 0.5) / 6) * (el.offsetHeight - innerHeight));
-      }, stage);
-      await expect(story).toHaveAttribute('data-stage', String(stage));
-      await expect(page.locator(`.story-step[data-step="${stage}"]`)).toHaveClass(/on/);
+    const h = (await story.boundingBox())!.height, vh = page.viewportSize()!.height;
+    expect(h, 'the section keeps a normal page length (no scroll-jacking)').toBeLessThan(vh * 1.9);
+    await story.scrollIntoViewIfNeeded();
+    if (isMobile) {
+      // touch screens: nothing moves by itself, so a tap always lands on the stage the visitor sees
+      await page.waitForTimeout(1800);
+      await expect(story).toHaveAttribute('data-stage', '0');
+    } else {
+      // plays by itself while on screen
+      await expect.poll(async () => Number(await story.getAttribute('data-stage')), { timeout: 15000 }).toBeGreaterThan(0);
     }
+    // clicking a stage shows it and keeps it
+    await page.locator('[data-jump="3"]').click();
+    await expect(story).toHaveAttribute('data-stage', '3');
+    await expect(page.locator('.story-step[data-step="3"]')).toHaveClass(/on/);
+    await expect(page.locator('[data-jump="3"]')).toHaveAttribute('aria-expanded', 'true');
+    await page.waitForTimeout(1800);
+    await expect(story).toHaveAttribute('data-stage', '3'); // picked stages are not taken away from the visitor
+    for (const i of [5, 0, 2]) { await page.locator(`[data-jump="${i}"]`).click(); await expect(story).toHaveAttribute('data-stage', String(i)); }
   });
 
   test('reduced motion shows a static list and the finished board', async ({ page }) => {
@@ -310,7 +321,7 @@ test.describe('accessibility audit (axe) in both themes', () => {
 test('design-system discipline: no hardcoded colours or !important overrides outside artwork', () => {
   const src = new URL('../src/', import.meta.url).pathname;
   // Illustration/brand-mark files may use literal colours; the style guide documents them.
-  const allow = /components\/home\/(SlideArt|Illo|ScrollStory|IsoBoard)\.astro$|components\/(WorldMap|Logo)\.astro$|pages\/styleguide\.astro$/;
+  const allow = /components\/home\/(SlideArt|Illo|ScrollStory|IsoBoard)\.astro$|lib\/board3d\.ts$|components\/(WorldMap|Logo|GlobeCanvas)\.astro$|pages\/styleguide\.astro$/;
   const rules: [string, RegExp][] = [
     ['hex colour (use a token)', /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/],
     ['raw grey palette class (use text-fg-*, border-line, bg-surface-*)', /\b(text|bg|border|divide|ring)-(slate|gray|zinc|neutral)-\d+/],
@@ -359,6 +370,7 @@ test('pointing at a banner progress segment shows that slide and holds it', asyn
 });
 
 test('clicking an industry on the home page opens that industry', async ({ page }) => {
+  test.setTimeout(90000);
   for (const name of ['Medical', 'Consumer Electronics', 'Trading']) {
     await page.goto('/');
     await page.locator('a.ind', { hasText: name }).click();
@@ -372,3 +384,108 @@ test('clicking an industry on the home page opens that industry', async ({ page 
   await page.goto('/industries');
   expect(await page.locator('article[id^="ind-"]').count()).toBe(20);
 });
+
+test('the 3D board replaces the flat illustration when WebGL works (and the flat one stays otherwise)', async ({ page, isMobile }) => {
+  test.skip(isMobile, '3D board is for tablet and desktop widths');
+  test.setTimeout(90000);
+  await page.goto('/');
+  await page.locator('.board-host').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(800);
+  await expect(page.locator('.board-host')).not.toHaveClass(/is-3d/); // automated browsers keep the flat illustration
+  await expect(page.locator('.board-flat svg.iso')).toBeVisible();
+  await page.goto('/?3d');
+  await page.locator('.board-host').scrollIntoViewIfNeeded();
+  await expect(page.locator('.board-host')).toHaveClass(/is-3d/, { timeout: 45000 });
+  await expect(page.locator('.board-host canvas.b3d-canvas')).toHaveCount(1);
+  await expect(page.locator('.b3d-hint')).toBeVisible();
+});
+
+test('hovering a card adds no white light inside it and never washes out its text', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'hover glare is a mouse effect');
+  test.setTimeout(90000);
+  const darkest = async (png: Buffer, box: { x: number; y: number; width: number; height: number }) => page.evaluate(async ({ b64, box }) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
+    const k = img.width / (document.documentElement.clientWidth || img.width);
+    const d = x.getImageData(Math.max(0, box.x * k), Math.max(0, box.y * k), Math.max(1, box.width * k), Math.max(1, box.height * k)).data;
+    let min = 1; for (let i = 0; i < d.length; i += 4) min = Math.min(min, (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255);
+    return min;
+  }, { b64: png.toString('base64'), box });
+  for (const [path, sel] of [['/about/', '.card-hover:has(h3)'], ['/', '.bento .gtile.card']] as const) {
+    await page.goto(path);
+    await page.addStyleTag({ content: '[data-reveal]{opacity:1!important;transform:none!important;transition:none!important}' });
+    const card = page.locator(sel).first();
+    await card.scrollIntoViewIfNeeded();
+    await page.mouse.move(2, 2); await page.waitForTimeout(500);
+    const b = (await card.boundingBox())!;
+    // darkest pixel of the heading and of the description text, before hovering and while hovering
+    const texts = [(await card.locator('h2, h3').first().boundingBox())!, (await card.locator('p:not(.font-mono)').first().boundingBox())!];
+    const before = []; const shot0 = await page.screenshot(); for (const t of texts) before.push(await darkest(shot0, t));
+    await page.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.4); await page.mouse.move(b.x + b.width * 0.45, b.y + b.height * 0.5);
+    await page.waitForTimeout(800);
+    await expect(page.locator('.glare-layer')).toHaveCount(0);
+    const after = []; const shot1 = await page.screenshot(); for (const t of texts) after.push(await darkest(shot1, t));
+    texts.forEach((_, i) => expect(after[i] - before[i], `${path}: text ${i} gets lighter while hovering (before ${before[i].toFixed(2)}, after ${after[i].toFixed(2)})`).toBeLessThan(0.03));
+  }
+});
+
+test('banner pictures stay still when the pointer moves over them', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'pointer test');
+  await page.goto('/');
+  await page.waitForTimeout(1200);
+  const box = () => page.evaluate(() => { const r = document.querySelector('.slide.is-active .slide-photo, .slide.is-active .slide-art')!.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; });
+  await page.mouse.move(150, 300); await page.waitForTimeout(500); const a = await box();
+  await page.mouse.move(1200, 550); await page.waitForTimeout(500); const b = await box();
+  expect(b).toEqual(a);
+});
+
+test('About page: the flat globe is the default and the 3D globe takes over when WebGL works', async ({ page, isMobile }) => {
+  test.skip(isMobile, '3D globe is for tablet and desktop widths');
+  test.setTimeout(90000);
+  await page.goto('/about/');
+  await expect(page.locator('canvas[data-globe]')).toBeVisible();
+  await expect(page.locator('.globe-wrap')).not.toHaveClass(/is-3d/); // automated browsers keep the flat one
+  await page.goto('/about/?3d');
+  await expect(page.locator('.globe-wrap')).toHaveClass(/is-3d/, { timeout: 45000 });
+  await expect(page.locator('.globe-wrap canvas.g3d-canvas')).toHaveCount(1);
+  for (const [pin, name] of [['in', 'India'], ['pl', 'Poland']]) {
+    await expect(page.locator(`.pin-label[data-pin="${pin}"]`)).toContainText(name);
+    await expect(page.locator(`.pin-label[data-pin="${pin}"]`)).toHaveCSS('opacity', '1', { timeout: 15000 });
+  }
+});
+
+test('Industries page: the banner shows the industries picture', async ({ page }) => {
+  await page.goto('/industries/');
+  const img = page.locator('.page-hero img[src*="industries-collage"]:visible');
+  await expect(img).toHaveCount(1);
+  await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('nav[aria-label="Jump to an industry"] a')).toHaveCount(20);
+});
+
+test('Industries page: clicking a card opens its details underneath, without leaving the page', async ({ page }) => {
+  await page.goto('/industries/');
+  const words = await page.locator('.ind-detail').evaluateAll((els) => els.map((e) => e.textContent!.trim().split(/\s+/).length));
+  expect(words).toHaveLength(20);
+  expect(new Set(words)).toEqual(new Set([45])); // every card carries the same amount of text
+  const card = page.locator('#ind-2');
+  await expect(card.locator('.ind-detail')).toBeHidden();
+  await card.locator('h2').click();
+  await expect(card.locator('.ind-detail')).toBeVisible();
+  await expect(card.locator('.ind-toggle')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page).toHaveURL(/\/industries\/?$/);
+  // only the clicked card opens; its neighbour stays closed, and both start at the same height on the page
+  await page.waitForTimeout(700);
+  await expect(page.locator('#ind-3 .ind-detail')).toBeHidden();
+  await expect(page.locator('.ind-card.open')).toHaveCount(1);
+  if (page.viewportSize()!.width >= 768) {
+    const [a, b] = [(await page.locator('#ind-2').boundingBox())!, (await page.locator('#ind-3').boundingBox())!];
+    expect(Math.abs(a.y - b.y)).toBeLessThan(1);
+    expect(a.height).toBeGreaterThan(b.height + 80);
+  }
+  await card.locator('.ind-toggle').click();
+  await expect(card.locator('.ind-detail')).toBeHidden();
+  await page.locator('nav[aria-label="Jump to an industry"] a', { hasText: 'Defence' }).click();
+  await expect(page.locator('#ind-12 .ind-detail')).toBeVisible();
+  await expect(page.locator('.ind-card a')).toHaveCount(0); // nothing inside a card leads to another page
+});
+

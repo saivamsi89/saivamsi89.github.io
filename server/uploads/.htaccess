@@ -1,8 +1,11 @@
-# Only images and the home-page video may be served from here; scripts can never run.
+# Only images, the home-page videos and 3D models may be served from here; scripts can never run.
 Require all denied
-<FilesMatch "\.(webp|jpg|png|mp4|webm)$">
+<FilesMatch "\.(webp|jpg|png|mp4|webm|glb)$">
   Require all granted
 </FilesMatch>
+<IfModule mod_mime.c>
+  AddType model/gltf-binary .glb
+</IfModule>
 <IfModule mod_php.c>
   php_flag engine off
 </IfModule>

@@ -18,6 +18,7 @@ export const credits: Credit[] = [
   // confirm the licence, fill in author/source, then change the value (or remove the image).
   { file: 'engineers-inspecting.jpg', title: 'Engineers inspecting machinery (AI-generated)', author: 'Vecteezy', license: 'Rights confirmed by site owner', source: 'https://www.vecteezy.com/', changes: 'Resized and blended with the site design.' },
   { file: 'factory-video-poster.jpg', title: 'Electronics factory (AI-generated video, first frame)', author: 'Generated with Google Gemini for Nanofab', license: 'Rights confirmed by site owner', source: '', changes: 'Frame from the generated video; the generator’s corner mark was retouched out. Resized and blended with the site design.' },
+  { file: 'industries-collage.jpg', title: 'Industries collage (AI-generated)', author: 'Generated with Google Gemini, supplied by Nanofab', license: 'Rights confirmed by site owner', source: '', changes: 'The generator’s corner mark was retouched out. Resized.' },
   { file: 'pcb-assembly.jpg', title: 'PCB assembly', author: 'Supplied by Nanofab', license: 'Rights confirmed by site owner', source: '', changes: 'Blended with the site design.' },
   { file: 'team-meeting.webp', title: 'Team meeting', author: 'Supplied by Nanofab', license: 'Rights confirmed by site owner', source: '', changes: 'Blended with the site design.' },
   {

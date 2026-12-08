@@ -1,9 +1,11 @@
 ---
 // Industries: one transparent dashed tile per industry on the brand navy background. Each tile deep-links to its entry.
 import Icon from '../Icon.astro';
+import NetworkBg from './NetworkBg.astro';
 import { industries as tiles } from '@/data/site';
 ---
 <section class="cv-auto section on-dark relative overflow-hidden bg-grad-night" data-spotlight>
+  <NetworkBg boost />
   <div class="bg-grid absolute inset-0 opacity-30" aria-hidden="true"></div>
   <div class="container-x relative">
     <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -14,12 +16,12 @@ import { industries as tiles } from '@/data/site';
       <a href="/industries" class="btn btn-outline shrink-0">All industries</a>
     </div>
 
-    <ul class="mx-auto mt-12 grid max-w-6xl grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+    <ul class="mt-8 grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5">
       {tiles.map((ind, i) => (
         <li>
-          <a href={`/industries#ind-${i}`} class="ind group flex h-full min-h-36 flex-col items-center justify-center gap-3 rounded-card border border-dashed border-white/40 p-3 text-center text-white sm:gap-4 sm:p-5" data-reveal>
-            <Icon name={ind.icon} class="size-10" strokeWidth={1.25} />
-            <span class="font-display text-[0.85rem] leading-snug font-semibold sm:text-base">{ind.title}</span>
+          <a href={`/industries#ind-${i}`} class="ind group flex h-full min-h-[5.5rem] flex-col items-center justify-center gap-2 rounded-card border border-dashed border-white/40 p-2 text-center text-white sm:gap-4 sm:p-5" data-reveal>
+            <Icon name={ind.icon} class="size-6" strokeWidth={1.4} />
+            <span class="font-display max-w-full text-[0.62rem] leading-tight font-semibold break-words sm:text-sm">{ind.title}</span>
           </a>
         </li>
       ))}

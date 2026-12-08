@@ -1,0 +1,83 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import Icon from '@/components/Icon.astro';
+import CTABand from '@/components/CTABand.astro';
+---
+<BaseLayout title="Engineering Insights" description="In-depth technical articles from Nanofab engineers on PCB design, SMT assembly, embedded systems and IoT.">
+  <PageHero
+    eyebrow="Engineering Insights"
+    title="Technical Depth, Straight From Our Engineers"
+    lead="Long-form articles on PCB design, SMT assembly, embedded systems and IoT. These are separate from our Blogs, which carry news and updates."
+    crumbs={[{ label: 'Resources', href: '/resources' }, { label: 'Engineering Insights' }]}
+  >
+    <div class="mt-8"><a href="/resources/blog" class="btn btn-outline">Looking for news and updates? Read the Blogs <Icon name="ArrowRight" class="size-4" /></a></div>
+  </PageHero>
+
+  <section class="section">
+    <div class="container-x">
+      <div id="ins-empty" class="rounded-panel border border-dashed border-line-strong p-12 text-center" hidden>
+        <span class="icon-tile mx-auto size-14"><Icon name="Lightbulb" class="size-7" /></span>
+        <h2 class="mt-5 text-xl">Our first insights are on the way</h2>
+        <p class="mx-auto mt-2 max-w-md text-fg-muted">Technical articles from our engineers will appear here. In the meantime, our Blogs and FAQs have plenty to read.</p>
+        <a href="/resources/blog" class="btn btn-primary mt-6">Read the Blogs</a>
+      </div>
+      <div id="ins-filters" class="mb-8 flex flex-wrap gap-2" role="group" aria-label="Filter by topic" hidden></div>
+      <a id="ins-feature" class="ins-card ins-feature group on-dark relative block overflow-hidden rounded-panel" href="#" hidden></a>
+      <div id="ins-grid" class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </div>
+  </section>
+  <CTABand title="Have a hard engineering problem?" text="Tell us what you are building. Our engineers are happy to talk it through." />
+</BaseLayout>
+
+<style>
+  .ins-card { isolation: isolate; box-shadow: 0 24px 50px -30px rgb(10 2 32 / .7); transition: transform .35s ease, box-shadow .35s ease; }
+  .ins-card:hover { transform: translateY(-4px); box-shadow: 0 34px 60px -28px rgb(10 2 32 / .85); }
+  :global(.ins-card .ins-bg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .8s ease; }
+  .ins-card:hover :global(.ins-bg) { transform: scale(1.06); }
+  :global(.ins-card .ins-shade) { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(10 2 32 / .15) 0%, rgb(10 2 32 / .55) 45%, rgb(10 2 32 / .94) 100%); }
+  :global(.ins-card .ins-in) { display: flex; min-height: 100%; flex-direction: column; justify-content: flex-end; padding: 1.5rem; }
+  :global(.ins-feature .ins-in) { min-height: 26rem; padding: 2rem; }
+  @media (min-width: 1024px) { :global(.ins-feature .ins-in) { padding: 3rem; min-height: 30rem; max-width: 46rem; } }
+  :global(.ins-grid-card) { aspect-ratio: 4 / 5; }
+  @media (prefers-reduced-motion: reduce) { .ins-card, :global(.ins-card .ins-bg) { transition: none; } }
+</style>
+
+<script>
+  import { loadContent, safeImage, type DynInsight } from '@/lib/dynamic';
+  const grid = document.getElementById('ins-grid')!, feature = document.getElementById('ins-feature') as HTMLAnchorElement, filters = document.getElementById('ins-filters')!, empty = document.getElementById('ins-empty')!;
+  const el = (tag: string, cls: string, text?: string) => { const e = document.createElement(tag); e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const fmt = (d?: string) => { const t = d ? new Date(d) : null; return t && !isNaN(+t) ? t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+  const mins = (b: string) => Math.max(1, Math.round(b.split(/\s+/).length / 200));
+  const href = (i: DynInsight) => `/resources/insights/read/?p=${encodeURIComponent(i.id)}`;
+  function fill(a: HTMLElement, i: DynInsight, big: boolean) {
+    a.classList.add('ins-card'); const img = safeImage(i.image ?? '');
+    if (img) { const b = el('img', 'ins-bg'); (b as HTMLImageElement).src = img; (b as HTMLImageElement).alt = ''; (b as HTMLImageElement).loading = big ? 'eager' : 'lazy'; a.append(b, el('span', 'ins-shade')); } else a.classList.add('noimg', 'bg-grad-night');
+    const inner = el('div', 'ins-in');
+    const tags = el('div', 'mb-3 flex flex-wrap gap-2'); (i.tags ?? []).forEach((t) => tags.append(el('span', 'rounded-full border border-white/25 bg-white/10 px-2.5 py-1 font-mono text-[0.65rem] tracking-wide text-white uppercase backdrop-blur', t)));
+    inner.append(tags, el('h3', big ? 'font-display text-3xl leading-tight font-semibold text-white sm:text-4xl' : 'font-display text-xl leading-snug font-semibold text-white', i.title));
+    if (i.summary) inner.append(el('p', big ? 'mt-3 max-w-xl text-base text-white/80' : 'mt-2 line-clamp-3 text-sm text-white/75', i.summary));
+    const meta = el('p', 'mt-4 flex items-center gap-3 font-mono text-xs text-white/65'); meta.textContent = [fmt(i.date), `${mins(i.body)} min read`].filter(Boolean).join(' · ');
+    const go = el('span', 'ml-auto inline-flex items-center gap-1 text-sm font-semibold text-signal-300', 'Read'); go.append(' →'); meta.append(go);
+    inner.append(meta); a.append(inner);
+  }
+  function render(list: DynInsight[], tag: string) {
+    const shown = tag === 'all' ? list : list.filter((i) => (i.tags ?? []).includes(tag));
+    grid.replaceChildren(); feature.hidden = true; feature.replaceChildren();
+    shown.forEach((i, n) => {
+      if (n === 0 && tag === 'all') { fill(feature, i, true); feature.href = href(i); feature.hidden = false; return; }
+      const a = el('a', 'ins-grid-card group on-dark relative block overflow-hidden rounded-panel') as HTMLAnchorElement; a.href = href(i); fill(a, i, false); grid.append(a);
+    });
+  }
+  loadContent().then((c) => {
+    const list = (c?.insights ?? []).filter((i) => i.title && i.body);
+    if (!list.length) { empty.hidden = false; return; }
+    const tags = [...new Set(list.flatMap((i) => i.tags ?? []))];
+    if (tags.length > 1) {
+      filters.hidden = false;
+      ['all', ...tags].forEach((t, n) => { const b = el('button', 'chip' + (n === 0 ? ' is-on' : ''), t === 'all' ? 'All' : t) as HTMLButtonElement; b.type = 'button'; b.dataset.tag = t; filters.append(b); });
+      filters.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tag]'); if (!b) return; filters.querySelectorAll('.chip').forEach((x) => x.classList.toggle('is-on', x === b)); render(list, b.dataset.tag!); });
+    }
+    render(list, 'all');
+  });
+</script>

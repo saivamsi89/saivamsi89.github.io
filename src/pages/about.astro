@@ -1,21 +1,30 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import PageHero from '@/components/PageHero.astro';
+import GlobeCanvas from '@/components/GlobeCanvas.astro';
+import NetworkBg from '@/components/home/NetworkBg.astro';
 import Icon from '@/components/Icon.astro';
 import CTABand from '@/components/CTABand.astro';
 import Gallery from '@/components/Gallery.astro';
 import Credentials from '@/components/Credentials.astro';
 import TrustBand from '@/components/TrustBand.astro';
-import { audiences } from '@/data/site';
+import { audiences, industries } from '@/data/site';
 import { getTeam } from '@/lib/content';
 
 const hasTeam = (await getTeam()).length > 0;
 const expertise = [
+  { icon: 'Factory', label: 'SMT Line Manufacturing', href: '/capabilities' },
   { icon: 'CircuitBoard', label: 'PCB Engineering', href: '/services#pcb' },
-  { icon: 'Factory', label: 'Electronics Manufacturing', href: '/capabilities' },
   { icon: 'Cpu', label: 'Embedded Systems', href: '/services#embedded' },
   { icon: 'Wifi', label: 'IoT', href: '/services#iot' },
   { icon: 'Bot', label: 'AI Automation', href: '/services#iot' },
+];
+// "End to end": the stages we carry for a customer, in the order they happen
+const endToEnd = [
+  { icon: 'PenTool', title: 'Design', text: 'Schematic and multilayer PCB layout, reviewed for manufacturability.' },
+  { icon: 'Boxes', title: 'Component sourcing', text: 'Parts checked against your BOM, with alternates when stock is tight.' },
+  { icon: 'Factory', title: 'SMT assembly', text: 'Stencil, placement and reflow on the SMT line, from prototypes to production runs.' },
+  { icon: 'ScanSearch', title: 'Inspection & testing', text: 'Boards inspected and functionally tested before they ship.' },
+  { icon: 'PackageCheck', title: 'Delivery & support', text: 'Finished boards delivered, with engineering support after hand-over.' },
 ];
 const approach = [
   { icon: 'PenTool', title: 'Thoughtful design' },
@@ -24,14 +33,25 @@ const approach = [
   { icon: 'Sparkles', title: 'Continuous innovation' },
 ];
 ---
-<BaseLayout title="About Us" description="Nanofab Innovations Pvt. Ltd. is an electronics engineering and technology company developing innovative, reliable and scalable solutions.">
-  <PageHero
-    photo="team-meeting.webp"
-    eyebrow="About Us"
-    title="Building Technology Through Engineering Innovation"
-    lead="Nanofab Innovations Pvt. Ltd. is an electronics engineering and technology company committed to developing innovative, reliable and scalable solutions."
-    crumbs={[{ label: 'About Us' }]}
-  />
+<BaseLayout title="About Us" description="Nanofab Innovations Pvt. Ltd. are end-to-end SMT line manufacturing partners: PCB design, component sourcing, SMT assembly, testing and delivery under one roof.">
+  <!-- Hero: statement on the left, a turning globe on the right -->
+  <section class="on-dark bg-grad-hero relative isolate overflow-hidden pt-32 pb-16 sm:pt-36 lg:pb-24">
+    <NetworkBg />
+    <div class="bg-grid absolute inset-0 -z-10 opacity-30" aria-hidden="true"></div>
+    <div class="container-x relative grid items-center gap-10 lg:grid-cols-12">
+      <div class="lg:col-span-7" data-reveal>
+        <nav class="font-mono text-xs text-fg-subtle" aria-label="Breadcrumb"><a href="/" class="hover:text-fg">Home</a> <span aria-hidden="true">/</span> <span class="text-fg-muted">About Us</span></nav>
+        <p class="eyebrow mt-8">About Us</p>
+        <h1 class="mt-4 font-display text-[2.4rem] leading-[1.05] font-bold tracking-[-0.035em] text-white sm:text-5xl lg:text-[3.6rem]">Your End-to-End <span class="accent">SMT Line Manufacturing</span> Partners</h1>
+        <p class="lead mt-6 max-w-xl">Nanofab Innovations Pvt. Ltd. is an end-to-end SMT line manufacturing partner. From PCB design and component sourcing to SMT assembly, testing and delivery, one team takes your product from idea to finished boards.</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="/contact" class="btn btn-primary btn-lg btn-pill">Start your project</a>
+          <a href="/capabilities" class="btn btn-outline btn-lg btn-pill">See our capabilities</a>
+        </div>
+      </div>
+      <div class="lg:col-span-5" data-reveal><GlobeCanvas /></div>
+    </div>
+  </section>
 
   <TrustBand />
 
@@ -41,8 +61,9 @@ const approach = [
       <div class="lg:col-span-7" data-reveal>
         <p class="eyebrow">Who we are</p>
         <p class="mt-6 font-display text-3xl leading-[1.15] font-medium tracking-[-0.03em] text-fg sm:text-4xl lg:text-[2.9rem]">
-          We work with businesses, startups, engineers and innovators to <span class="text-accent">simplify complex technical challenges</span> and accelerate product development.
+          We are <span class="text-accent">end-to-end SMT line manufacturing partners</span>. We work with businesses, startups, engineers and innovators to turn designs into reliable, production-ready boards.
         </p>
+        <p class="lead mt-6 max-w-2xl">One team carries your product through design, sourcing, SMT assembly and testing, so you deal with a single partner instead of coordinating several.</p>
       </div>
       <div class="lg:col-span-5" data-reveal>
         <p class="font-mono text-xs tracking-[0.18em] text-fg-subtle uppercase">Our expertise spans</p>
@@ -61,8 +82,33 @@ const approach = [
     </div>
   </section>
 
-  <!-- Mission & Vision -->
+  <!-- End to end -->
   <section class="section bg-surface-2">
+    <div class="container-x">
+      <div class="max-w-2xl" data-reveal>
+        <p class="eyebrow">End to end, under one roof</p>
+        <h2 class="h-section mt-3">From first design to finished boards</h2>
+        <p class="lead mt-4">Every stage that stands between your idea and a working product, handled by one partner.</p>
+      </div>
+      <ol class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {endToEnd.map((e, i) => (
+          <li class="card card-hover relative" data-reveal>
+            <span class="font-mono text-xs text-accent-2">{String(i + 1).padStart(2, '0')}</span>
+            <span class="icon-tile mt-3 flex size-12"><Icon name={e.icon} class="size-6" /></span>
+            <h3 class="mt-5 font-display text-lg">{e.title}</h3>
+            <p class="mt-2 text-sm text-fg-muted">{e.text}</p>
+          </li>
+        ))}
+      </ol>
+      <div class="mt-8 flex flex-wrap gap-3" data-reveal>
+        <a href="/services" class="btn btn-outline">Our services <Icon name="ArrowRight" class="size-4" /></a>
+        <a href="/capabilities" class="btn btn-ghost">Manufacturing capabilities <Icon name="ArrowRight" class="size-4" /></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mission & Vision -->
+  <section class="section">
     <div class="container-x grid gap-6 lg:grid-cols-2">
       <article class="on-dark bg-grad-mission relative overflow-hidden rounded-panel p-8 sm:p-12" data-reveal>
         <Icon name="Target" class="absolute -right-8 -bottom-8 size-56 text-white/[0.05]" strokeWidth={1} />
@@ -84,7 +130,7 @@ const approach = [
   </section>
 
   <!-- Approach -->
-  <section class="section">
+  <section class="section bg-surface-2">
     <div class="container-x">
       <div class="mx-auto max-w-3xl text-center" data-reveal>
         <p class="eyebrow">Our Approach</p>
@@ -101,6 +147,22 @@ const approach = [
           </li>
         ))}
       </ol>
+    </div>
+  </section>
+
+  <!-- Industries we serve -->
+  <section class="section">
+    <div class="container-x">
+      <div class="mx-auto max-w-3xl text-center" data-reveal>
+        <p class="eyebrow justify-center">Industries we serve</p>
+        <h2 class="h-section mt-3">Engineering for every kind of product</h2>
+        <p class="lead mt-4">The same end-to-end process, applied across the sectors that rely on reliable electronics.</p>
+      </div>
+      <ul class="mt-12 flex flex-wrap justify-center gap-3" data-reveal>
+        {industries.map((ind, i) => (
+          <li><a href={`/industries#ind-${i}`} class="card-hover inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-medium text-fg"><Icon name={ind.icon} class="size-4 text-accent" />{ind.title}</a></li>
+        ))}
+      </ul>
     </div>
   </section>
 

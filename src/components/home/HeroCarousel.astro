@@ -50,6 +50,7 @@ const DURATION = 6500;
                 </div>
               ) : s.art && (
                 <div class="slide-art relative lg:col-span-6"><SlideArt name={s.art} /></div>
+                <div class="slide-art ovr-m relative hidden overflow-hidden rounded-panel lg:hidden" aria-hidden="true"><img alt="" class="size-full object-cover" /></div>
               )}
             </div>
           </div>
@@ -103,8 +104,14 @@ const DURATION = 6500;
   /* Photo slides: the image fades into the slide's gradient from the left and the bottom */
   .slide-photo { mask-image: linear-gradient(to right, transparent 0%, black 46%); }
   .slide-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(10 2 32 / .25), rgb(10 2 32 / .1) 45%, rgb(10 2 32 / .85)); }
-  .hero-video { opacity: 0; transition: opacity 1s ease; }
-  .hero-video.is-playing { opacity: 1; }
+  :global(.hero-video) { opacity: 0; transition: opacity 1s ease; }
+  :global(.hero-video.is-playing) { opacity: 1; }
+  :global(.slide-full) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+  :global(.slide.is-full > .bg-grid), :global(.slide.is-full > .slide-photo) { display: none; }
+  :global(.slide.is-full .slide-art), :global(.slide.is-full .slide-copy > :not(:last-child)) { display: none; }
+  :global(.slide.is-full:not(.keep-cta) .slide-inner) { display: none; }
+  :global(.slide.is-full.keep-cta .slide-inner) { position: relative; z-index: 1; align-self: flex-end; padding-bottom: 6rem; }
+  @media (max-width: 1023px) { :global(.slide.is-full) { min-height: 0; aspect-ratio: 16 / 9; } :global(.slide.is-full.keep-cta .slide-inner) { padding-top: 0; padding-bottom: 1rem; } }
   .slide-art { height: 18rem; }
   @media (min-width: 640px) { .slide-art { height: 24rem; } }
   @media (min-width: 1024px) {
@@ -150,7 +157,7 @@ const DURATION = 6500;
 </style>
 
 <script>
-  import { loadContent, safeImage, safeLink, type DynContent } from '@/lib/dynamic';
+  import { loadContent, safeImage, safeLink, safeVideo, type DynContent } from '@/lib/dynamic';
 
   let tabTemplate: HTMLElement;
 
@@ -158,7 +165,7 @@ const DURATION = 6500;
   /** A muted background video plays only on desktop, only while its slide is showing, and never with reduced motion or Save-Data. */
   function setupHeroVideos(hero: HTMLElement) {
     const vids = [...hero.querySelectorAll<HTMLVideoElement>('video.hero-video')];
-    if (!vids.length || matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(min-width: 1024px)').matches || (navigator as any).connection?.saveData) return;
+    if (!vids.length || navigator.webdriver || matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(min-width: 1024px)').matches || (navigator as any).connection?.saveData) return;
     const sync = () => vids.forEach((v) => {
       const on = !!v.closest('.slide')?.classList.contains('is-active') && !hero.classList.contains('is-paused');
       if (on) { v.preload = 'auto'; v.play().then(() => v.classList.add('is-playing')).catch(() => {}); } else v.pause();
@@ -184,9 +191,59 @@ const DURATION = 6500;
         const el = slide.querySelector<HTMLImageElement>('.slide-photo img');
         if (el) { el.removeAttribute('srcset'); el.removeAttribute('sizes'); el.src = img; el.loading = 'eager'; }
         const ovr = slide.querySelector('.slide-photo.ovr');
-        if (ovr) { ovr.classList.add('lg:block'); slide.querySelector<HTMLElement>('.slide-art')?.classList.add('lg:hidden'); }
+        if (ovr) {
+          // desktop: the photo sits behind the text; phones/tablets: it replaces the illustration below the text
+          ovr.classList.add('lg:block');
+          slide.querySelector<HTMLElement>('.slide-art:not(.ovr-m)')?.classList.add('hidden');
+          const m = slide.querySelector<HTMLElement>('.slide-art.ovr-m');
+          if (m) { m.classList.remove('hidden'); const mi = m.querySelector('img'); if (mi) mi.src = img; }
+        }
         const small = slide.querySelector<HTMLImageElement>('.slide-art img');
         if (small) { small.removeAttribute('srcset'); small.removeAttribute('sizes'); small.src = img; }
+      }
+      // a finished banner picture: shown as the whole banner, exactly as supplied
+      if (set.full && img) {
+        slide.classList.add('is-full'); if (set.fullCta) slide.classList.add('keep-cta');
+        const f = document.createElement('img'); f.className = 'slide-full'; f.alt = ''; f.src = img; slide.prepend(f);
+      }
+      // words edited in the dashboard
+      const copy = slide.querySelector<HTMLElement>('.slide-copy');
+      if (copy) {
+        if (set.title) { const t = copy.querySelector('h1 > span:first-child, h2 > span:first-child'); if (t) t.textContent = set.title; }
+        if (set.accent) { const a = copy.querySelector('.accent'); if (a) a.textContent = set.accent; }
+        if (set.bullets?.length) {
+          const ul = copy.querySelector('ul');
+          if (ul) {
+            const proto = ul.querySelector('li');
+            ul.replaceChildren(...set.bullets.map((b) => {
+              const li = document.createElement('li'); li.className = proto?.className ?? '';
+              const dot = document.createElement('span'); dot.className = proto?.querySelector('span')?.className ?? '';
+              li.append(dot, b); return li;
+            }));
+          }
+        }
+        const cta = copy.querySelector<HTMLAnchorElement>('a.btn');
+        if (cta) {
+          if (set.buttonLink) cta.href = safeLink(set.buttonLink);
+          if (set.buttonLabel) { const tn = [...cta.childNodes].find((n) => n.nodeType === 3 && n.textContent!.trim()); if (tn) tn.textContent = set.buttonLabel + ' '; }
+        }
+      }
+      // background video: switch the built-in one off, or play the one uploaded in the dashboard
+      const vid = safeVideo(set.video ?? '');
+      if (set.videoOff && !vid) slide.querySelector('video.hero-video')?.remove();
+      if (vid) {
+        const holder = slide.querySelector<HTMLElement>('.slide-photo');
+        if (holder) {
+          holder.classList.add('lg:block');
+          let v = holder.querySelector<HTMLVideoElement>('video.hero-video');
+          if (!v) {
+            v = document.createElement('video');
+            v.className = 'hero-video absolute inset-0 size-full object-cover';
+            Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'none', tabIndex: -1 });
+            v.setAttribute('aria-hidden', 'true'); holder.append(v);
+          }
+          v.src = vid;
+        }
       }
       if (set.hidden && !hideAll) { slide.remove(); tabs[i]?.remove(); }
     });
@@ -233,6 +290,9 @@ const DURATION = 6500;
   }
 
   const hero = document.querySelector<HTMLElement>('.hero');
+  // ?banner=3 opens the home page on that banner (the dashboard's "See it on your website" link uses this)
+  const wanted = Number(new URLSearchParams(location.search).get('banner'));
+  if (hero && wanted > 0) setTimeout(() => hero.querySelectorAll<HTMLElement>('.hero-tab')[wanted - 1]?.click(), 700);
   if (hero) loadContent().then((content) => {
     applyBuiltin(hero, content);
     setupHeroVideos(hero);

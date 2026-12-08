@@ -11,8 +11,8 @@ const posts = (await getPosts()).slice(0, 6);
       <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div class="max-w-2xl" data-reveal>
           <p class="eyebrow">Blogs</p>
-          <h2 class="h-section mt-3">Insights from the engineering floor</h2>
-          <p class="lead mt-4">PCB design, embedded systems, IoT and manufacturing: practical guides from our engineers.</p>
+          <h2 class="h-section mt-3">News and practical notes</h2>
+          <p class="lead mt-4">Updates from Nanofab and practical notes on PCB design, SMT assembly, embedded systems and IoT.</p>
         </div>
         <a href="/resources/blog" class="btn btn-outline shrink-0">All blogs <Icon name="ArrowRight" class="size-4" /></a>
       </div>
@@ -39,11 +39,7 @@ const posts = (await getPosts()).slice(0, 6);
           </a>
         ))}
       </div>
-      <nav class="mt-6 flex items-center justify-center gap-2" aria-label="Blog pages">
-        {posts.map((_, i) => (
-          <button type="button" class="blog-page" data-i={i} aria-label={`Show post ${i + 1}`} aria-current={i === 0 ? 'true' : undefined}></button>
-        ))}
-      </nav>
+      <nav class="mt-6 flex items-center justify-center gap-2" aria-label="Blog pages"></nav>
     </div>
   </section>
 )}
@@ -59,10 +55,24 @@ const posts = (await getPosts()).slice(0, 6);
   .blog-page[aria-current='true'] { width: 2.25rem; }
 </style>
 <script>
-  document.querySelectorAll<HTMLElement>('.blog-track').forEach((track) => {
+  import { loadContent, safeImage } from '@/lib/dynamic';
+  import { formatDate } from '@/lib/articleBody';
+  const el = (tag: string, cls: string, text?: string) => { const e = document.createElement(tag); e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  document.querySelectorAll<HTMLElement>('.blog-track').forEach(async (track) => {
     const nav = track.parentElement!.querySelector('nav')!;
-    const dots = [...nav.querySelectorAll<HTMLButtonElement>('.blog-page')];
+    // posts written in the dashboard go in front of the ones built into the site
+    const content = await loadContent();
+    for (const i of [...(content?.blogs ?? [])].filter((b) => b.title && b.body).reverse()) {
+      const a = el('a', 'blog-card trace group card card-hover flex w-full shrink-0 snap-start flex-col overflow-hidden p-0 md:flex-row') as HTMLAnchorElement; a.href = `/resources/blog/read/?p=${encodeURIComponent(i.id)}`;
+      const img = safeImage(i.image ?? '');
+      if (img) { const im = el('img', 'aspect-[16/9] w-full object-cover md:aspect-auto md:w-1/2') as HTMLImageElement; im.src = img; im.alt = ''; a.append(im); }
+      else { const ph = el('div', 'on-dark relative flex aspect-[2/1] items-end overflow-hidden bg-ink-900 p-5 md:aspect-auto md:min-h-72 md:w-1/2'); ph.append(el('div', 'bg-grid absolute inset-0 opacity-60')); const tg = el('div', 'relative flex flex-wrap gap-2'); (i.tags ?? []).slice(0, 2).forEach((t) => tg.append(el('span', 'rounded-full border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[0.65rem] tracking-wide text-fg-muted uppercase', t))); ph.append(tg); a.append(ph); }
+      const body = el('div', 'flex flex-1 flex-col p-6 md:p-10');
+      body.append(el('p', 'font-mono text-xs text-fg-subtle', formatDate(i.date)), el('h3', 'mt-2 font-display text-xl leading-snug', i.title), el('p', 'mt-2 line-clamp-3 text-sm text-fg-muted', i.summary ?? ''), el('span', 'mt-auto inline-flex items-center gap-1 pt-5 text-sm font-semibold text-accent', 'Read article →'));
+      a.append(body); track.prepend(a);
+    }
     const cards = [...track.querySelectorAll<HTMLElement>('.blog-card')];
+    const dots = cards.map((_, n) => { const d = el('button', 'blog-page') as HTMLButtonElement; d.type = 'button'; d.dataset.i = String(n); d.setAttribute('aria-label', `Show post ${n + 1}`); if (n === 0) d.setAttribute('aria-current', 'true'); nav.append(d); return d; });
     const mark = (n: number) => dots.forEach((d, i) => (i === n ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
     const show = (i: number) => {
       mark(i);
