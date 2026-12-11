@@ -1,54 +1,94 @@
 ---
-// Cookie banner with an optional, clearly consented email field. It appears when
-// visitor-email collection (Bluehost build) or Google Analytics is switched on.
-const ga = (import.meta.env.PUBLIC_ANALYTICS ?? '').toLowerCase() === 'ga4' && !!import.meta.env.PUBLIC_GA4_ID;
-const endpoint = import.meta.env.PUBLIC_FORM_ENDPOINT ?? '';
-const askEmail = import.meta.env.PUBLIC_VISITOR_EMAIL === '1' && !!endpoint;
-const enabled = ga || askEmail;
+// GDPR cookie consent: Accept All / Reject All / Customize Preferences, four categories, choice remembered in the
+// browser and (Bluehost build) logged on the server with time and policy version. Optional scripts stay off until allowed.
+// No email address is asked for here: consent is kept separate from enquiries and newsletters.
+import Icon from './Icon.astro';
+import { CONSENT_VERSION } from '@/lib/consent';
+const endpoint = import.meta.env.PUBLIC_FORM_ENDPOINT ? '/api/consent.php' : '';
+const categories = [
+  { key: 'necessary', title: 'Necessary', locked: true, text: 'Keep the website secure and working, and remember your cookie choice. These cannot be switched off.' },
+  { key: 'analytics', title: 'Analytics', text: 'Count visits and popular pages, anonymously, so we can improve the site. Google Analytics, if used, only loads with your permission.' },
+  { key: 'functional', title: 'Functional', text: 'Remember your preferences and settings to give you a more personal experience. We do not set any of these yet.' },
+  { key: 'marketing', title: 'Marketing', text: 'Advertising and social-media tracking. We do not use any of these yet, so this choice is only recorded.' },
+];
 ---
-{enabled && (
-  <div id="consent" class="fixed inset-x-3 bottom-3 z-[70] mx-auto hidden max-w-3xl rounded-card border border-line bg-surface p-5 shadow-2xl shadow-ink-950/30 sm:inset-x-6 sm:bottom-6" role="dialog" aria-labelledby="consent-title" data-endpoint={askEmail ? endpoint : ''}>
-    <p id="consent-title" class="font-semibold text-fg">Cookies</p>
-    <p class="mt-1 text-sm text-fg-muted">
-      We use cookies and browser storage to remember your choices{ga ? ' and, if you accept, Google Analytics to understand how the site is used' : ''}. See our <a href="/privacy-policy#cookies" class="text-accent underline">Privacy Policy</a>.
-    </p>
-    {askEmail && (
-      <div class="mt-3">
-        <label for="consent-email" class="field-label">Your email (optional)</label>
-        <input id="consent-email" type="email" class="field field-sm" autocomplete="email" placeholder="you@company.com" aria-describedby="consent-note" />
-        <p id="consent-note" class="mt-1.5 text-xs text-fg-subtle">Only if you want us to contact you: by entering it and choosing Accept, you agree that Nanofab may store it and email you. You can ask us to delete it at any time.</p>
-        <p class="consent-error mt-1.5 hidden text-xs font-semibold text-accent" role="alert">Please enter a valid email address, or leave the box empty.</p>
+<div id="cookie-consent" class="on-dark fixed inset-x-3 bottom-3 z-[70] mx-auto hidden max-w-3xl overflow-hidden rounded-card border border-white/10 bg-ink-900 text-fg-body shadow-2xl shadow-ink-950/50 sm:inset-x-6 sm:bottom-6" role="dialog" aria-labelledby="consent-title" aria-describedby="consent-lead" data-endpoint={endpoint} data-version={CONSENT_VERSION}>
+  <div class="bg-grid pointer-events-none absolute inset-0 opacity-30" aria-hidden="true"></div>
+  <div class="pointer-events-none absolute -top-16 -right-10 size-48 rounded-full bg-signal-500/20 soft-glow" aria-hidden="true"></div>
+  <div class="relative max-h-[85vh] overflow-y-auto p-5 sm:p-6">
+    <div class="flex items-start gap-4">
+      <span class="icon-tile hidden size-11 shrink-0 sm:flex"><Icon name="Cookie" class="size-5" /></span>
+      <div class="min-w-0">
+        <p id="consent-title" class="font-display text-lg font-semibold text-white">Your privacy, your choice</p>
+        <p id="consent-lead" class="mt-1 text-sm leading-relaxed">
+          We use cookies to keep this site working and, only if you allow it, to understand how it is used. You can accept all, reject all or choose by category, and change your mind at any time. See our <a href="/privacy-policy#cookies" class="text-signal-300 underline underline-offset-2 hover:text-white">Privacy Policy</a>.
+        </p>
       </div>
-    )}
-    <div class="mt-4 flex justify-end gap-2">
-      <button type="button" data-consent="denied" class="btn btn-outline btn-sm">Decline</button>
-      <button type="button" data-consent="granted" class="btn btn-primary btn-sm">Accept</button>
+    </div>
+
+    <div id="consent-details" class="mt-4 hidden space-y-2.5" data-details>
+      {categories.map((c) => (
+        <div class="flex items-start justify-between gap-4 rounded-xl border border-white/10 bg-white/5 p-3.5">
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-white">{c.title}{c.locked && <span class="ml-2 font-mono text-[0.65rem] tracking-wider text-signal-300 uppercase">Always on</span>}</p>
+            <p class="mt-0.5 text-[0.8rem] leading-relaxed text-fg-subtle">{c.text}</p>
+          </div>
+          <label class="relative mt-0.5 inline-flex shrink-0 cursor-pointer items-center">
+            <input type="checkbox" class="peer sr-only" data-cat={c.key} checked={c.locked} disabled={c.locked} aria-label={`${c.title} cookies`} />
+            <span class="h-6 w-11 rounded-full bg-white/20 transition peer-checked:bg-signal-500 peer-disabled:opacity-60 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-signal-400"></span>
+            <span class="absolute top-0.5 left-0.5 size-5 rounded-full bg-white transition peer-checked:translate-x-5" aria-hidden="true"></span>
+          </label>
+        </div>
+      ))}
+    </div>
+
+    <div class="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+      <button type="button" data-act="customize" class="btn btn-ghost btn-sm justify-center" aria-expanded="false" aria-controls="consent-details">Customize Preferences</button>
+      <button type="button" data-act="save" class="btn btn-outline btn-sm hidden justify-center">Save my choices</button>
+      <button type="button" data-act="reject" class="btn btn-outline btn-sm justify-center">Reject All</button>
+      <button type="button" data-act="accept" class="btn btn-primary btn-sm justify-center">Accept All</button>
     </div>
   </div>
-)}
+</div>
 <script>
-  const box = document.getElementById('consent');
+  import { readConsent, saveConsent } from '@/lib/consent';
+
+  const box = document.getElementById('cookie-consent');
   if (box) {
-    const get = () => { try { return localStorage.getItem('nf-consent'); } catch { return null; } };
-    const open = () => box.classList.remove('hidden');
-    if (!get()) open();
-    box.querySelectorAll<HTMLButtonElement>('[data-consent]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const v = b.dataset.consent!;
-        const input = box.querySelector<HTMLInputElement>('#consent-email');
-        const email = input?.value.trim() ?? '';
-        if (v === 'granted' && email) {
-          if (!input!.checkValidity()) { box.querySelector('.consent-error')!.classList.remove('hidden'); input!.focus(); return; }
-          const data = new FormData();
-          data.set('form', 'Visitor email'); data.set('email', email); data.set('consent', 'yes'); data.set('page', location.pathname);
-          fetch(box.dataset.endpoint!, { method: 'POST', body: data }).catch(() => {});
-        }
-        try { localStorage.setItem('nf-consent', v); } catch {}
-        box.classList.add('hidden');
-        if (v === 'granted') (window as any).nfLoadGA?.();
-        else if ((window as any).__gaLoaded) location.reload(); // stop an already-loaded GA session
-      }),
-    );
-    document.querySelectorAll('[data-cookie-settings]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); open(); }));
+    const endpoint = box.dataset.endpoint ?? '';
+    const version = box.dataset.version ?? '1.0';
+    const details = box.querySelector<HTMLElement>('[data-details]')!;
+    const toggles = [...box.querySelectorAll<HTMLInputElement>('[data-cat]')];
+    const btn = (a: string) => box.querySelector<HTMLButtonElement>(`[data-act=${a}]`)!;
+    let opener: HTMLElement | null = null;
+
+    const show = (focus: boolean) => {
+      const c = readConsent(version);
+      toggles.forEach((t) => { if (!t.disabled) t.checked = !!c?.[t.dataset.cat as 'analytics']; });
+      box.classList.remove('hidden');
+      if (focus) btn('accept').focus();
+    };
+    const hide = () => { box.classList.add('hidden'); opener?.focus(); opener = null; };
+    const choose = (method: 'accept_all' | 'reject_all' | 'custom') => {
+      const pick = (k: string) => method === 'accept_all' ? true : method === 'reject_all' ? false : !!toggles.find((t) => t.dataset.cat === k)?.checked;
+      saveConsent(version, method, { analytics: pick('analytics'), functional: pick('functional'), marketing: pick('marketing') }, endpoint);
+      hide();
+    };
+
+    btn('accept').addEventListener('click', () => choose('accept_all'));
+    btn('reject').addEventListener('click', () => choose('reject_all'));
+    btn('save').addEventListener('click', () => choose('custom'));
+    btn('customize').addEventListener('click', () => {
+      const open = details.classList.toggle('hidden') === false;
+      btn('customize').setAttribute('aria-expanded', String(open));
+      btn('save').classList.toggle('hidden', !open);
+    });
+    box.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape' && readConsent(version)) hide(); });
+    document.querySelectorAll('[data-cookie-settings]').forEach((el) => el.addEventListener('click', (e) => {
+      e.preventDefault(); opener = el as HTMLElement; show(true);
+      details.classList.remove('hidden'); btn('customize').setAttribute('aria-expanded', 'true'); btn('save').classList.remove('hidden');
+    }));
+
+    if (!readConsent(version)) show(false);
   }
 </script>

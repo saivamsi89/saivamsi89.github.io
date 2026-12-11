@@ -5,27 +5,30 @@ import PageHero from '@/components/PageHero.astro';
 import Icon from '@/components/Icon.astro';
 import CTABand from '@/components/CTABand.astro';
 import Illo from '@/components/home/Illo.astro';
-import { services, developmentProcess } from '@/data/site';
+import { services, developmentProcess, deliverySteps, servicesIndustries } from '@/data/site';
 import { servicePhoto } from '@/lib/assets';
 
-const illo: Record<string, 'stack' | 'firmware' | 'wireless' | 'schematic' | 'reel'> = { pcb: 'stack', embedded: 'firmware', iot: 'wireless', talent: 'schematic' };
+const illo: Record<string, 'stack' | 'firmware' | 'wireless' | 'schematic' | 'reel'> = { pcb: 'stack', embedded: 'firmware', iot: 'wireless', robotics: 'reel', talent: 'schematic' };
 const cta: Record<string, { label: string; href: string }> = {
   pcb: { label: 'Request a PCB Quote', href: '/#quote' },
   embedded: { label: 'Discuss Your Project', href: '/contact?service=Embedded%20Systems%20Engineering' },
-  product: { label: 'Start Your Product', href: '/contact?service=End-to-End%20Product%20Development' },
-  iot: { label: 'Discuss Your IoT Project', href: '/contact?service=IoT%20%26%20AI%20Automation' },
-  talent: { label: 'Discuss Your Team Needs', href: '/contact?service=Embedded%20Engineering%20Talent%20Solutions' },
+  product: { label: 'Start Your Product', href: '/contact?service=End-to-End%20Electronic%20Product%20Development' },
+  iot: { label: 'Discuss Your IoT Project', href: '/contact?service=IoT%2C%20AI%20%26%20Intelligent%20Automation' },
+  robotics: { label: 'Discuss Your Robotics Project', href: '/contact?service=Robotics%20%26%20Automation%20Engineering' },
+  talent: { label: 'Discuss Your Team Needs', href: '/contact?service=Engineering%20Talent%20%26%20Technical%20Consulting' },
 };
 ---
-<BaseLayout title="Services" description="PCB design and manufacturing, embedded systems engineering, end-to-end product development, IoT and intelligent automation, and embedded engineering talent.">
+<BaseLayout title="Services" description="PCB design and manufacturing, embedded systems engineering, end-to-end product development, IoT, AI and intelligent automation, robotics, and engineering talent and consulting.">
   <PageHero
     art="boards"
     eyebrow="Services"
-    title="Comprehensive Engineering &amp; Manufacturing Solutions"
-    lead="From circuit design and firmware to fabrication, assembly and deployment: one integrated team across the entire product lifecycle."
+    title="Engineering &amp; Manufacturing Solutions"
+    lead="From electronic product design and embedded engineering to intelligent systems and manufacturing, Nanofab delivers integrated technology solutions that turn complex ideas into practical, scalable products."
     crumbs={[{ label: 'Services' }]}
   >
-    <div class="mt-9 flex flex-wrap gap-2">
+    <p class="mt-5 max-w-2xl text-fg-body">We combine engineering expertise, hardware development, software integration and manufacturing capabilities to support businesses throughout the product development lifecycle.</p>
+    <p class="mt-6 font-mono text-xs tracking-[0.18em] text-signal-300 uppercase">Design • Develop • Integrate • Manufacture • Deploy</p>
+    <div class="mt-8 flex flex-wrap gap-2">
       {services.map((s) => (
         <a href={`#${s.id}`} class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-fg-body transition hover:border-signal-400 hover:text-white">
           <Icon name={s.icon} class="size-4 text-signal-400" />{s.title}
@@ -62,6 +65,7 @@ const cta: Record<string, { label: string; href: string }> = {
               <p class="font-mono text-xs tracking-[0.18em] text-accent-2 uppercase">Service {String(i + 1).padStart(2, '0')}</p>
               <h2 id={`${s.id}-title`} class="h-section mt-2">{s.title}</h2>
               <p class="lead mt-3 max-w-2xl">{s.intro}</p>
+              {s.body && <p class="mt-3 max-w-2xl text-fg-muted">{s.body}</p>}
             </div>
           </div>
 
@@ -80,20 +84,22 @@ const cta: Record<string, { label: string; href: string }> = {
                   </li>
                 ))}
               </ol>
-              <a href={cta.product.href} class="btn btn-primary relative mt-10">{cta.product.label} <Icon name="ArrowRight" class="size-4" /></a>
+              {s.idealFor && <p class="relative mt-8 text-sm text-fg-body"><strong class="font-semibold text-white">Ideal for:</strong> {s.idealFor}</p>}
+              <a href={cta.product.href} class="btn btn-primary relative mt-6">{cta.product.label} <Icon name="ArrowRight" class="size-4" /></a>
             </div>
           ) : (
             <div class="mt-10 grid gap-6 xl:grid-cols-5">
               <div class="card p-6 sm:p-8 xl:col-span-3" data-reveal>
-                <p class="font-mono text-xs tracking-[0.18em] text-fg-subtle uppercase">{s.id === 'talent' ? 'Roles we provide' : 'What’s included'}</p>
+                <p class="font-mono text-xs tracking-[0.18em] text-fg-subtle uppercase">Our capabilities</p>
                 <ul class="mt-5 grid gap-3 sm:grid-cols-2">
                   {s.items.map((it) => (
                     <li class="flex items-center gap-3 rounded-xl bg-surface-2 px-4 py-3 text-[0.95rem] text-fg">
-                      <Icon name={s.id === 'talent' ? 'UserRound' : 'Check'} class="size-4 shrink-0 text-accent" strokeWidth={2.25} />{it}
+                      <Icon name="Check" class="size-4 shrink-0 text-accent" strokeWidth={2.25} />{it}
                     </li>
                   ))}
                 </ul>
-                <a href={cta[s.id].href} class="btn btn-primary mt-8">{cta[s.id].label} <Icon name="ArrowRight" class="size-4" /></a>
+                {s.idealFor && <p class="mt-6 text-sm text-fg-muted"><strong class="font-semibold text-fg">Ideal for:</strong> {s.idealFor}</p>}
+                <a href={cta[s.id].href} class="btn btn-primary mt-6">{cta[s.id].label} <Icon name="ArrowRight" class="size-4" /></a>
               </div>
               <div class="on-dark relative flex min-h-64 items-center justify-center overflow-hidden rounded-panel bg-ink-900 p-6 xl:col-span-2" data-reveal>
                 <div class="bg-grid absolute inset-0 opacity-40" aria-hidden="true"></div>
@@ -108,7 +114,51 @@ const cta: Record<string, { label: string; href: string }> = {
     </div>
   </div>
 
-  <CTABand />
+  <section class="section bg-surface-2" aria-labelledby="deliver-title">
+    <div class="container-x">
+      <div class="max-w-2xl" data-reveal>
+        <p class="eyebrow">How we deliver</p>
+        <h2 id="deliver-title" class="h-section mt-3">One Engineering Partner. Every Stage of Development.</h2>
+        <p class="lead mt-4">From the first concept to the final product, we provide coordinated engineering and manufacturing support.</p>
+      </div>
+      <ol class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+        {deliverySteps.map((d, i) => (
+          <li class="card p-6" data-reveal>
+            <div class="flex items-center justify-between">
+              <span class="icon-tile size-11"><Icon name={d.icon} class="size-5" /></span>
+              <span class="font-mono text-xs text-fg-subtle">{String(i + 1).padStart(2, '0')}</span>
+            </div>
+            <h3 class="mt-5 font-display text-lg font-semibold text-fg">{d.title}</h3>
+            <p class="mt-2 text-sm text-fg-muted">{d.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="ind-title">
+    <div class="container-x">
+      <div class="flex flex-wrap items-end justify-between gap-4" data-reveal>
+        <div>
+          <p class="eyebrow">Industries we serve</p>
+          <h2 id="ind-title" class="h-section mt-3">Engineering for the sectors that build the future</h2>
+        </div>
+        <a href="/industries" class="btn btn-outline">Explore industries <Icon name="ArrowRight" class="size-4" /></a>
+      </div>
+      <ul class="mt-8 flex flex-wrap gap-3" data-reveal>
+        {servicesIndustries.map((n) => (
+          <li class="rounded-full border border-line bg-surface px-5 py-2.5 text-[0.95rem] text-fg">{n}</li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <CTABand
+    title="Have an Engineering Challenge?"
+    text="Whether you are developing a new electronic product, looking for a reliable PCB manufacturing partner or planning an intelligent automation solution, Nanofab is ready to collaborate. Let’s turn your ideas into engineered solutions."
+    primary={{ label: 'Start Your Project', href: '/contact' }}
+    secondary={{ label: 'Talk to Our Engineering Team', href: '/contact' }}
+  />
 </BaseLayout>
 
 <style>

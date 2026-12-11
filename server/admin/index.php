@@ -355,6 +355,18 @@ if ($authed && isset($_GET['download'])) {
     http_response_code(404);
     exit('Not found');
 }
+if ($authed && ($_GET['export'] ?? '') === 'consents') {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="nanofab-cookie-consents.csv"');
+    $out = fopen('php://output', 'w');
+    $safe = fn($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'" . $v : (string) $v;
+    fputcsv($out, ['Date (UTC)', 'Choice', 'Analytics', 'Functional', 'Marketing', 'Policy version', 'Account email', 'Page', 'Visitor ID', 'IP (hashed)']);
+    foreach (read_json('consents') as $c) {
+        $ch = $c['choices'] ?? [];
+        fputcsv($out, array_map($safe, [$c['time'], $c['method'], !empty($ch['analytics']) ? 'yes' : 'no', !empty($ch['functional']) ? 'yes' : 'no', !empty($ch['marketing']) ? 'yes' : 'no', $c['version'], $c['account_email'] ?? '', $c['page'] ?? '', $c['visitor'], $c['ip'] ?? '']));
+    }
+    exit;
+}
 if ($authed && isset($_GET['export'])) {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="nanofab-contacts.csv"');
@@ -368,7 +380,7 @@ if ($authed && isset($_GET['export'])) {
     exit;
 }
 
-$tab = in_array($_GET['tab'] ?? '', ['overview', 'banners', 'video', 'products', 'blogs', 'insights', 'enquiries', 'settings'], true) ? $_GET['tab'] : 'overview';
+$tab = in_array($_GET['tab'] ?? '', ['overview', 'banners', 'video', 'products', 'blogs', 'insights', 'enquiries', 'visitors', 'settings'], true) ? $_GET['tab'] : 'overview';
 $content = read_json('content');
 $msg = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);

@@ -11,7 +11,6 @@ const production = process.argv.includes('--production');
 const env = {
   ...process.env,
   PUBLIC_DYNAMIC: '1',
-  PUBLIC_VISITOR_EMAIL: '1',
   PUBLIC_FORM_ENDPOINT: '/api/submit.php',
   PUBLIC_SITE_MODE: production ? 'production' : 'preview',
   BASE_PATH: '',

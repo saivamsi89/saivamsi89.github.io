@@ -30,7 +30,15 @@ This creates **nanofab-bluehost.zip**.
 | Home video | Upload one MP4/WebM with a label, heading, text and button for the "See how we build" section |
 | Products | Add, edit, reorder and delete products (photo, name, category, description) |
 | Enquiries | Read contact/BOM submissions and visitor emails, download attachments, export CSV, delete |
+| Visitors & Consent | Visitors per day, most-visited pages, cookie choices (Accept/Reject/Customized), and the full consent log (CSV download) |
 | Settings | Notification email, password |
+
+### Cookie consent and visit counts
+- The banner offers Accept All, Reject All and Customize Preferences (Necessary, Analytics, Functional, Marketing). Optional categories stay off until allowed; the choice is remembered in the visitor's browser.
+- Each saved choice is logged on the server (time, choices, policy version, random browser ID, hashed IP) in `private/data/consents.json`, and emailed to the **Settings > notification email** address. No email address is collected from visitors.
+- Visits are counted (`api/visit.php`) only for visitors who allowed Analytics, so the numbers are lower than real traffic.
+- When you change what cookies the site uses, raise `CONSENT_VERSION` in `src/lib/consent.ts`: every visitor is asked again.
+- Account emails: the site has no customer accounts yet. If you add them, set `$_SESSION['customer_email']` on login and `api/consent.php` will attach it automatically.
 
 Changes show on the website immediately. Upload only images and videos you have the right to use. If a large video upload fails, ask Bluehost to raise `upload_max_filesize`/`post_max_size`; `admin/.user.ini` already requests 100 MB.
 

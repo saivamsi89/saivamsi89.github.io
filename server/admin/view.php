@@ -26,6 +26,7 @@ function icon(string $n): string {
         'play' => '<polygon points="6 3 20 12 6 21 6 3"/>',
         'news' => '<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/>',
         'book' => '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+        'chart' => '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
         'type' => '<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/>',
     ];
     return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' . ($p[$n] ?? '') . '</svg>';
@@ -114,15 +115,15 @@ foreach ($subs as $s) if (strtotime($s['time']) > time() - 7 * 86400) $new7++;
 $set = read_json('settings');
 $built = builtin_slides();
 $ov = $content['builtin'] ?? [];
-$titles = ['overview' => 'Overview', 'banners' => 'Home banners', 'video' => 'Home video', 'products' => 'Products', 'blogs' => 'Blogs', 'insights' => 'Engineering Insights', 'enquiries' => 'Enquiries', 'settings' => 'Settings'];
-$navIcons = ['overview' => 'home', 'banners' => 'image', 'video' => 'film', 'products' => 'package', 'blogs' => 'news', 'insights' => 'book', 'enquiries' => 'inbox', 'settings' => 'sliders'];
+$titles = ['overview' => 'Overview', 'banners' => 'Home banners', 'video' => 'Home video', 'products' => 'Products', 'blogs' => 'Blogs', 'insights' => 'Engineering Insights', 'enquiries' => 'Enquiries', 'visitors' => 'Visitors & Consent', 'settings' => 'Settings'];
+$navIcons = ['overview' => 'home', 'banners' => 'image', 'video' => 'film', 'products' => 'package', 'blogs' => 'news', 'insights' => 'book', 'enquiries' => 'inbox', 'visitors' => 'chart', 'settings' => 'sliders'];
 ?>
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title><?= $authed ? e($titles[$tab]) . ' · ' : '' ?>Nanofab Dashboard</title>
-<link rel="stylesheet" href="admin.css?v=12">
+<link rel="stylesheet" href="admin.css?v=13">
 <script src="admin.js?v=4" defer></script>
 </head>
 <body>
@@ -181,6 +182,7 @@ $navIcons = ['overview' => 'home', 'banners' => 'image', 'video' => 'film', 'pro
         'blogs' => 'Normal blog posts: company news, updates and practical notes. Separate from Engineering Insights.',
         'insights' => 'Engineering Insights: long technical articles shown as picture cards, separate from the normal Blogs.',
         'enquiries' => 'Messages and visitor emails sent through your website.',
+        'visitors' => 'How many people visit, and the cookie choices they made. Counts include only visitors who allowed Analytics cookies.',
         'settings' => 'Where enquiry emails go, and your dashboard password.',
     ][$tab] ?></p></div>
   </div>
@@ -366,6 +368,73 @@ $navIcons = ['overview' => 'home', 'banners' => 'image', 'video' => 'film', 'pro
 
   <?php elseif ($tab === 'blogs'): article_tab('blog', array_values($content['blogs'] ?? [])); ?>
   <?php elseif ($tab === 'insights'): article_tab('insight', array_values($content['insights'] ?? [])); ?>
+
+  <?php elseif ($tab === 'visitors'):
+      $visits = read_json('visits'); $consents = read_json('consents');
+      $today = gmdate('Y-m-d');
+      $range = function (int $days) use ($visits) {
+          $views = 0; $who = [];
+          for ($i = 0; $i < $days; $i++) { $d = $visits[gmdate('Y-m-d', time() - $i * 86400)] ?? null; if (!$d) continue; $views += $d['views']; foreach ($d['visitors'] as $w) $who[$w] = 1; }
+          return [count($who), $views];
+      };
+      [$u1, $v1] = $range(1); [$u7, $v7] = $range(7); [$u30, $v30] = $range(30);
+      $series = []; $max = 1; $pages = [];
+      for ($i = 29; $i >= 0; $i--) {
+          $k = gmdate('Y-m-d', time() - $i * 86400); $d = $visits[$k] ?? null;
+          $series[$k] = $d ? count($d['visitors']) : 0; $max = max($max, $series[$k]);
+          if ($d) foreach ($d['pages'] as $pg => $n) $pages[$pg] = ($pages[$pg] ?? 0) + $n;
+      }
+      arsort($pages); $pages = array_slice($pages, 0, 8, true);
+      // the latest choice of each visitor counts as their current choice
+      $latest = []; foreach (array_reverse($consents) as $c) $latest[$c['visitor']] = $c;
+      $nv = count($latest); $by = ['accept_all' => 0, 'reject_all' => 0, 'custom' => 0]; $cat = ['analytics' => 0, 'functional' => 0, 'marketing' => 0];
+      foreach ($latest as $c) { $by[$c['method']] = ($by[$c['method']] ?? 0) + 1; foreach ($cat as $k => $_) if (!empty($c['choices'][$k])) $cat[$k]++; }
+      $pct = fn(int $n) => $nv ? round($n * 100 / $nv) : 0;
+  ?>
+    <div class="stats">
+      <div class="stat"><span class="ico"><?= icon('chart') ?></span><div><b><?= $u1 ?></b><span>Visitors today</span></div></div>
+      <div class="stat"><span class="ico"><?= icon('chart') ?></span><div><b><?= $u7 ?></b><span>Visitors, 7 days</span></div></div>
+      <div class="stat"><span class="ico"><?= icon('chart') ?></span><div><b><?= $u30 ?></b><span>Visitors, 30 days</span></div></div>
+      <div class="stat"><span class="ico"><?= icon('link') ?></span><div><b><?= $v30 ?></b><span>Page views, 30 days</span></div></div>
+    </div>
+    <div class="card"><h2>Visitors per day (last 30 days)</h2>
+      <div class="bars" role="img" aria-label="Unique visitors per day for the last 30 days">
+        <?php foreach ($series as $k => $n): ?><span class="bar" title="<?= e(date('d M', strtotime($k))) ?>: <?= $n ?>"><i style="height:<?= max(2, (int) round($n * 100 / $max)) ?>%"></i></span><?php endforeach ?>
+      </div>
+      <p class="hint">Unique visitors who allowed Analytics cookies. Visitors who rejected them are not counted, so real traffic is higher than shown. Times are UTC.</p>
+    </div>
+    <div class="two">
+      <div class="card"><h2>Most visited pages (30 days)</h2>
+        <?php if (!$pages): ?><p class="muted">No visits recorded yet.</p><?php else: ?>
+        <table class="tbl"><?php foreach ($pages as $pg => $n): ?><tr><td><?= e($pg) ?></td><td class="num"><?= $n ?></td></tr><?php endforeach ?></table><?php endif ?>
+      </div>
+      <div class="card"><h2>Cookie choices</h2>
+        <?php if (!$nv): ?><p class="muted">No cookie choices recorded yet.</p><?php else: ?>
+        <p class="muted"><?= $nv ?> visitor<?= $nv === 1 ? '' : 's' ?> have made a choice (their latest choice is counted).</p>
+        <table class="tbl">
+          <tr><td>Accept All</td><td class="num"><?= $by['accept_all'] ?> (<?= $pct($by['accept_all']) ?>%)</td></tr>
+          <tr><td>Reject All</td><td class="num"><?= $by['reject_all'] ?> (<?= $pct($by['reject_all']) ?>%)</td></tr>
+          <tr><td>Customized</td><td class="num"><?= $by['custom'] ?> (<?= $pct($by['custom']) ?>%)</td></tr>
+          <tr><td colspan="2" class="sub">Allowed per category</td></tr>
+          <?php foreach ($cat as $k => $n): ?><tr><td><?= e(ucfirst($k)) ?></td><td class="num"><?= $n ?> (<?= $pct($n) ?>%)</td></tr><?php endforeach ?>
+        </table><?php endif ?>
+      </div>
+    </div>
+    <div class="card"><h2>Consent log</h2>
+      <p class="muted">Every time a visitor saves their cookie choices, with the time and policy version, as proof of consent.<?= $consents ? ' ' . count($consents) . ' records.' : '' ?></p>
+      <?php if ($consents): ?>
+        <p style="margin:12px 0"><a class="btn sm" href="?export=consents"><?= icon('download') ?>Download the log (CSV)</a></p>
+        <div class="scroll"><table class="tbl log">
+          <tr><th>Time (UTC)</th><th>Choice</th><th>Analytics</th><th>Functional</th><th>Marketing</th><th>Version</th><th>Account email</th></tr>
+          <?php foreach (array_slice($consents, 0, 100) as $c): $ch = $c['choices'] ?? []; ?>
+            <tr><td><?= e(date('d M Y, H:i', strtotime($c['time']))) ?></td>
+              <td><span class="pill"><?= e(['accept_all' => 'Accept All', 'reject_all' => 'Reject All', 'custom' => 'Customized'][$c['method']] ?? $c['method']) ?></span></td>
+              <?php foreach (['analytics', 'functional', 'marketing'] as $k): ?><td><span class="pill <?= !empty($ch[$k]) ? 'ok' : '' ?>"><?= !empty($ch[$k]) ? 'Yes' : 'No' ?></span></td><?php endforeach ?>
+              <td><?= e($c['version']) ?></td><td><?= e($c['account_email'] ?? '') ?: '<span class="muted">anonymous</span>' ?></td></tr>
+          <?php endforeach ?>
+        </table></div>
+      <?php endif ?>
+    </div>
 
   <?php elseif ($tab === 'enquiries'): ?>
     <?php if (!$subs): ?>

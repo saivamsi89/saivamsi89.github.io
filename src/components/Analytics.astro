@@ -1,16 +1,18 @@
 ---
-// Analytics, configured by environment variables (see .env.example):
-//   PUBLIC_ANALYTICS=plausible  + PUBLIC_PLAUSIBLE_DOMAIN   → cookieless, no banner needed
-//   PUBLIC_ANALYTICS=ga4        + PUBLIC_GA4_ID             → loaded only after consent
-// Anything else → no analytics. window.nfTrack(event, props) is always defined,
-// so pages can record events (e.g. form submissions) regardless of provider.
+// Optional scripts, switched on only by the visitor's cookie choice (see ConsentBanner.astro).
+//   PUBLIC_ANALYTICS=plausible  + PUBLIC_PLAUSIBLE_DOMAIN   → cookieless, runs without consent
+//   PUBLIC_ANALYTICS=ga4        + PUBLIC_GA4_ID             → loaded only after "Analytics" is allowed
+//   Bluehost build              → our own visit counter (/api/visit.php), also only after "Analytics" is allowed
+// window.nfTrack(event, props) is always defined, so pages can record events regardless of provider.
+import { CONSENT_KEY, CONSENT_VERSION } from '@/lib/consent';
 const provider = (import.meta.env.PUBLIC_ANALYTICS ?? '').toLowerCase();
 const plausibleDomain = import.meta.env.PUBLIC_PLAUSIBLE_DOMAIN ?? '';
 const plausibleSrc = import.meta.env.PUBLIC_PLAUSIBLE_SRC || 'https://plausible.io/js/script.js';
 const ga4 = import.meta.env.PUBLIC_GA4_ID ?? '';
 const mode = provider === 'plausible' && plausibleDomain ? 'plausible' : provider === 'ga4' && ga4 ? 'ga4' : 'none';
+const visitEndpoint = import.meta.env.PUBLIC_FORM_ENDPOINT ? '/api/visit.php' : '';
 ---
-<script is:inline define:vars={{ mode, ga4 }}>
+<script is:inline define:vars={{ mode, ga4, visitEndpoint, key: CONSENT_KEY, version: CONSENT_VERSION }}>
   window.nfAnalytics = mode;
   window.nfTrack = function (name, props) {
     try {
@@ -18,6 +20,12 @@ const mode = provider === 'plausible' && plausibleDomain ? 'plausible' : provide
       if (mode === 'ga4' && window.gtag) window.gtag('event', name, props || {});
     } catch (e) {}
   };
+  // The saved choice for the current policy version, or null (nothing allowed until the visitor decides)
+  function nfChoice() {
+    try { var c = JSON.parse(localStorage.getItem(key) || 'null'); return c && c.v === version ? c : null; } catch (e) { return null; }
+  }
+  window.nfConsentAllows = function (category) { var c = nfChoice(); return category === 'necessary' || !!(c && c[category] === true); };
+
   if (mode === 'ga4') {
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
@@ -29,9 +37,29 @@ const mode = provider === 'plausible' && plausibleDomain ? 'plausible' : provide
       window.gtag('js', new Date());
       window.gtag('config', ga4, { anonymize_ip: true });
     };
-    var c = null; try { c = localStorage.getItem('nf-consent'); } catch (e) {}
-    if (c === 'granted') window.nfLoadGA();
   }
+
+  var counted = false;
+  function start() {
+    if (!window.nfConsentAllows('analytics')) return;
+    if (mode === 'ga4') window.nfLoadGA();
+    if (visitEndpoint && !counted) {
+      counted = true;
+      var c = nfChoice();
+      try {
+        fetch(visitEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+          body: JSON.stringify({ id: c.id, path: location.pathname }) }).catch(function () {});
+      } catch (e) {}
+    }
+  }
+  start();
+  window.addEventListener('nf-consent', function () {
+    if (window.nfConsentAllows('analytics')) {
+      start();
+    } else if (window.__gaLoaded) {
+      location.reload(); // stop an already-loaded Google Analytics session
+    }
+  });
 </script>
 {mode === 'plausible' && (
   <>
