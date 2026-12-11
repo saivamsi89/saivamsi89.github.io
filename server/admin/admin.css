@@ -114,7 +114,7 @@ details.more[open] > summary::after { content: '–'; }
 .preview .txt span { display: block; color: #6fe87a; }
 .preview .tags { position: absolute; z-index: 3; top: 10px; left: 10px; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
 .preview .tags .pill { background: rgb(17 5 43 / .78); color: #fff; backdrop-filter: blur(6px); }
-.preview.off::before { content: 'Hidden on website'; position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; background: rgb(17 5 43 / .72); color: #fff; font-weight: 600; letter-spacing: .04em; }
+.preview.off::before { content: 'Hidden on website'; position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; background: rgb(17 5 43 / .9); color: #fff; font-weight: 600; letter-spacing: .04em; }
 .banner h3 { font-size: 1.05rem; } .banner .kicker { font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .stack { display: grid; gap: 16px; }
 .sec-title { display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 4px 0 -4px; }

@@ -99,7 +99,7 @@ export const whatWeDo = [
   { icon: 'Cpu', title: 'Electronic Hardware Development', href: '/services#product', text: 'Robust hardware architecture and circuit design for real-world products.' },
   { icon: 'Code', title: 'Embedded Systems & Firmware Engineering', href: '/services#embedded', text: 'Firmware, embedded Linux and hardware-software integration.' },
   { icon: 'Boxes', title: 'PCB Assembly & Component Sourcing', href: '/resources/bom-upload', text: 'Reliable assembly backed by component sourcing support.' },
-  { icon: 'Wifi', title: 'IoT & AI Automation', href: '/services#iot', text: 'Connected devices, sensing, remote monitoring and smart control.' },
+  { icon: 'Wifi', title: 'IoT, AI & Intelligent Automation', href: '/services#iot', text: 'Connected devices, sensing, remote monitoring and smart control.' },
   { icon: 'Rocket', title: 'End-to-End Product Development', href: '/services#product', text: 'One partner from concept to production-ready product.' },
 ];
 
@@ -272,7 +272,7 @@ export const serviceOptions = [
 // `services` = which service pages each industry typically draws on.
 type Rel = [string, string];
 const S = {
-  iot: ['IoT & AI Automation', '/services#iot'] as Rel,
+  iot: ['IoT, AI & Intelligent Automation', '/services#iot'] as Rel,
   emb: ['Embedded Systems', '/services#embedded'] as Rel,
   pcb: ['PCB Design', '/services#pcb'] as Rel,
   asm: ['PCB Assembly', '/services#pcb'] as Rel,

@@ -44,7 +44,7 @@ const posts = (await getPosts()).slice(0, 6);
   </section>
 )}
 
-<style>
+<style is:global>
   .blog-track { scrollbar-width: none; }
   .blog-track::-webkit-scrollbar { display: none; }
   /* dots: the visible dot is small, the button keeps a comfortable tap area */

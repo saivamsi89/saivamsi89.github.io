@@ -385,6 +385,21 @@ test('clicking an industry on the home page opens that industry', async ({ page 
   expect(await page.locator('article[id^="ind-"]').count()).toBe(20);
 });
 
+test('home blog section shows its page dots and they switch posts', async ({ page }) => {
+  await page.goto('/');
+  const dots = page.locator('.blog-page');
+  await expect(dots.first()).toBeAttached();
+  const n = await dots.count();
+  expect(n).toBeGreaterThan(1);
+  // the dots must have a real, visible size (their styles once failed to reach buttons made by the script)
+  await dots.first().scrollIntoViewIfNeeded();
+  const box = await dots.first().boundingBox();
+  expect(box!.width).toBeGreaterThan(10);
+  await expect(dots.first()).toBeVisible();
+  await dots.nth(1).click();
+  await expect(dots.nth(1)).toHaveAttribute('aria-current', 'true');
+});
+
 test('the 3D board replaces the flat illustration when WebGL works (and the flat one stays otherwise)', async ({ page, isMobile }) => {
   test.skip(isMobile, '3D board is for tablet and desktop widths');
   test.setTimeout(90000);

@@ -134,8 +134,10 @@ $authed = !empty($_SESSION['admin']) && $admin && hash_equals($_SESSION['admin']
 $action = $_POST['action'] ?? '';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-    if (!$_POST) { flash('That upload was too large for the server.', false); go(); }
-    if (!hash_equals(token(), (string) ($_POST['csrf'] ?? ''))) { flash('Your session expired. Please try again.', false); go(); }
+    // a failed request returns to the page the visitor was on (the form posts to its own ?tab=… address)
+    $back = in_array($_GET['tab'] ?? '', ['banners', 'video', 'products', 'blogs', 'insights', 'enquiries', 'visitors', 'settings'], true) ? $_GET['tab'] : 'overview';
+    if (!$_POST) { flash('That upload was too large for the server. Please use a smaller file.', false); go($back); }
+    if (!hash_equals(token(), (string) ($_POST['csrf'] ?? ''))) { flash('Your session expired. Please try again.', false); go($back); }
 
     if ($action === 'setup' && !$admin && $cfg) {
         $key = (string) ($cfg['setup_key'] ?? '');
