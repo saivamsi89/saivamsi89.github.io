@@ -253,6 +253,9 @@ test.describe('home portal features', () => {
 
   test('instant quote: assembly tab goes to BOM upload with specs', async ({ page }) => {
     await page.goto('/');
+    // far down the page, off-screen sections are laid out lazily: scroll there and let the layout settle before clicking
+    await page.locator('#qt-assembly').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(700);
     await page.locator('#qt-assembly').click();
     await expect(page.locator('#qp-assembly')).toBeVisible();
     await page.locator('#qp-assembly button').click();
@@ -321,7 +324,7 @@ test.describe('accessibility audit (axe) in both themes', () => {
 test('design-system discipline: no hardcoded colours or !important overrides outside artwork', () => {
   const src = new URL('../src/', import.meta.url).pathname;
   // Illustration/brand-mark files may use literal colours; the style guide documents them.
-  const allow = /components\/home\/(SlideArt|Illo|ScrollStory|IsoBoard)\.astro$|lib\/board3d\.ts$|components\/(WorldMap|Logo|GlobeCanvas)\.astro$|pages\/styleguide\.astro$/;
+  const allow = /components\/home\/(SlideArt|Illo|ScrollStory|IsoBoard)\.astro$|lib\/board3d\.ts$|components\/(WorldMap|Logo|GlobeCanvas|ServiceArt)\.astro$|pages\/styleguide\.astro$/;
   const rules: [string, RegExp][] = [
     ['hex colour (use a token)', /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/],
     ['raw grey palette class (use text-fg-*, border-line, bg-surface-*)', /\b(text|bg|border|divide|ring)-(slate|gray|zinc|neutral)-\d+/],
@@ -373,6 +376,8 @@ test('clicking an industry on the home page opens that industry', async ({ page 
   test.setTimeout(90000);
   for (const name of ['Medical', 'Consumer Electronics', 'Trading']) {
     await page.goto('/');
+    await page.locator('a.ind', { hasText: name }).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(700); // lazily laid-out sections settle after a long scroll
     await page.locator('a.ind', { hasText: name }).click();
     await expect(page).toHaveURL(/\/industries\/?#ind-\d+$/);
     const id = new URL(page.url()).hash.slice(1);
@@ -398,6 +403,20 @@ test('home blog section shows its page dots and they switch posts', async ({ pag
   await expect(dots.first()).toBeVisible();
   await dots.nth(1).click();
   await expect(dots.nth(1)).toHaveAttribute('aria-current', 'true');
+});
+
+test('Services: the full capability list opens on click, each service has its own artwork', async ({ page }) => {
+  await page.goto('/services');
+  await page.locator('#iot').scrollIntoViewIfNeeded();
+  const more = page.locator('#iot details.caps');
+  const extra = more.locator('ul li').first();
+  await expect(extra).toBeHidden();
+  await more.locator('summary').click();
+  await expect(extra).toBeVisible();
+  // every service block shows four key points first, not the whole list
+  expect(await page.locator('#pcb > div ul').first().locator('li').count()).toBe(4);
+  // each service has its own artwork
+  for (const id of ['pcb', 'embedded', 'iot', 'robotics', 'talent']) await expect(page.locator(`#${id} .sart svg`)).toHaveCount(1);
 });
 
 test('the 3D board replaces the flat illustration when WebGL works (and the flat one stays otherwise)', async ({ page, isMobile }) => {

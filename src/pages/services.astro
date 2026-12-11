@@ -4,11 +4,10 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/PageHero.astro';
 import Icon from '@/components/Icon.astro';
 import CTABand from '@/components/CTABand.astro';
-import Illo from '@/components/home/Illo.astro';
+import ServiceArt from '@/components/ServiceArt.astro';
 import { services, developmentProcess, deliverySteps, servicesIndustries } from '@/data/site';
 import { servicePhoto } from '@/lib/assets';
 
-const illo: Record<string, 'stack' | 'firmware' | 'wireless' | 'schematic' | 'reel'> = { pcb: 'stack', embedded: 'firmware', iot: 'wireless', robotics: 'reel', talent: 'schematic' };
 const cta: Record<string, { label: string; href: string }> = {
   pcb: { label: 'Request a PCB Quote', href: '/#quote' },
   embedded: { label: 'Discuss Your Project', href: '/contact?service=Embedded%20Systems%20Engineering' },
@@ -28,13 +27,6 @@ const cta: Record<string, { label: string; href: string }> = {
   >
     <p class="mt-5 max-w-2xl text-fg-body">We combine engineering expertise, hardware development, software integration and manufacturing capabilities to support businesses throughout the product development lifecycle.</p>
     <p class="mt-6 font-mono text-xs tracking-[0.18em] text-signal-300 uppercase">Design • Develop • Integrate • Manufacture • Deploy</p>
-    <div class="mt-8 flex flex-wrap gap-2">
-      {services.map((s) => (
-        <a href={`#${s.id}`} class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-fg-body transition hover:border-signal-400 hover:text-white">
-          <Icon name={s.icon} class="size-4 text-signal-400" />{s.title}
-        </a>
-      ))}
-    </div>
   </PageHero>
 
   <div class="container-x grid gap-12 py-16 sm:py-20 lg:grid-cols-12">
@@ -92,12 +84,24 @@ const cta: Record<string, { label: string; href: string }> = {
               <div class="card p-6 sm:p-8 xl:col-span-3" data-reveal>
                 <p class="font-mono text-xs tracking-[0.18em] text-fg-subtle uppercase">Our capabilities</p>
                 <ul class="mt-5 grid gap-3 sm:grid-cols-2">
-                  {s.items.map((it) => (
+                  {s.items.slice(0, 4).map((it) => (
                     <li class="flex items-center gap-3 rounded-xl bg-surface-2 px-4 py-3 text-[0.95rem] text-fg">
                       <Icon name="Check" class="size-4 shrink-0 text-accent" strokeWidth={2.25} />{it}
                     </li>
                   ))}
                 </ul>
+                {s.items.length > 4 && (
+                  <details class="caps mt-3">
+                    <summary class="btn btn-ghost cursor-pointer text-sm"><span class="caps-more">Show all {s.items.length} capabilities</span><span class="caps-less">Show fewer</span><Icon name="ChevronDown" class="caps-chev size-4" /></summary>
+                    <ul class="mt-3 grid gap-3 sm:grid-cols-2">
+                      {s.items.slice(4).map((it) => (
+                        <li class="flex items-center gap-3 rounded-xl bg-surface-2 px-4 py-3 text-[0.95rem] text-fg">
+                          <Icon name="Check" class="size-4 shrink-0 text-accent" strokeWidth={2.25} />{it}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
                 {s.idealFor && <p class="mt-6 text-sm text-fg-muted"><strong class="font-semibold text-fg">Ideal for:</strong> {s.idealFor}</p>}
                 <a href={cta[s.id].href} class="btn btn-primary mt-6">{cta[s.id].label} <Icon name="ArrowRight" class="size-4" /></a>
               </div>
@@ -105,7 +109,7 @@ const cta: Record<string, { label: string; href: string }> = {
                 <div class="bg-grid absolute inset-0 opacity-40" aria-hidden="true"></div>
                 {servicePhoto(s.id)
                   ? <Image src={servicePhoto(s.id)!} alt={s.title} widths={[500, 800]} sizes="(min-width: 1280px) 30vw, 100vw" class="absolute inset-0 size-full object-cover" />
-                  : <Illo name={illo[s.id]} class:list={['relative', s.id === 'pcb' ? 'h-56 w-full' : 'h-44 w-full']} />}
+                  : <ServiceArt name={s.id as 'pcb' | 'embedded' | 'iot' | 'robotics' | 'talent'} class="relative h-64 w-full" />}
               </div>
             </div>
           )}
@@ -162,6 +166,9 @@ const cta: Record<string, { label: string; href: string }> = {
 </BaseLayout>
 
 <style>
+  .caps summary { list-style: none; } .caps summary::-webkit-details-marker { display: none; }
+  .caps .caps-less { display: none; } .caps[open] .caps-less { display: inline; } .caps[open] .caps-more { display: none; }
+  .caps-chev { transition: transform .25s; } .caps[open] .caps-chev { transform: rotate(180deg); }
   .svc-nav a[aria-current='true'] { border-color: var(--color-signal-500); color: var(--color-fg); font-weight: 600; }
   .svc-nav a[aria-current='true'] span { color: var(--color-accent); }
 </style>

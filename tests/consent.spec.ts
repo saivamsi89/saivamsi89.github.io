@@ -33,6 +33,8 @@ test('Accept All allows every category; Customize saves only the chosen ones', a
   await page.getByRole('button', { name: 'Accept All' }).click();
   expect(await stored(page)).toMatchObject({ analytics: true, functional: true, marketing: true });
 
+  await page.getByRole('link', { name: 'Cookie settings' }).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(700); // lazily laid-out sections settle after a long scroll
   await page.getByRole('link', { name: 'Cookie settings' }).click();
   const box = page.locator('#cookie-consent');
   await expect(box).toBeVisible();
