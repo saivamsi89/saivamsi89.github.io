@@ -489,7 +489,7 @@ $navIcons = ['overview' => 'home', 'banners' => 'image', 'video' => 'film', 'ser
     <div class="two" style="grid-template-columns:1fr 1fr">
       <div class="card"><h2><?= icon('mail') ?> Email notifications</h2><p class="muted">Get an email whenever someone sends an enquiry or leaves their email.</p>
         <form method="post" class="stack" style="margin-top:14px"><?= csrf() ?><input type="hidden" name="action" value="settings">
-          <label class="f">Send enquiries and visitor emails to<input type="email" name="notify_email" value="<?= e($set['notify_email'] ?? '') ?>" placeholder="you@yourdomain.com"><small>Leave empty to only store them here in the dashboard.</small></label>
+          <label class="f">Send enquiries and visitor emails to<input type="email" name="notify_email" multiple value="<?= e($set['notify_email'] ?? '') ?>" placeholder="you@yourdomain.com, colleague@yourdomain.com"><small>Separate several addresses with commas. Leave empty to only store them here in the dashboard.</small></label>
           <div><button class="btn primary"><?= icon('check') ?>Save</button></div></form>
       </div>
       <div class="card"><h2><?= icon('lock') ?> Change password</h2><p class="muted">Use at least 10 characters.</p>

@@ -6,10 +6,11 @@ header('Content-Type: application/json; charset=utf-8');
 
 function reply(int $code, array $body): void { http_response_code($code); echo json_encode($body); exit; }
 
-const MAX_FILE = 10 * 1024 * 1024;
+const MAX_FILE = 50 * 1024 * 1024;
+const MAX_MAILED = 10 * 1024 * 1024; // mail servers bounce larger messages; bigger files stay in the dashboard
 const FILE_TYPES = ['pdf','zip','rar','7z','png','jpg','jpeg','xlsx','xls','csv','ods','doc','docx','step','stp','dxf','txt'];
 const FIELDS = ['name'=>'Name','company'=>'Company','email'=>'Email','phone'=>'Phone','country'=>'Country','service'=>'Service',
-    'product'=>'Product','quantity'=>'Quantity','project'=>'Project','required_by'=>'Required by','also'=>'Also interested in','message'=>'Message','page'=>'Page'];
+    'product'=>'Product','quantity'=>'Quantity','project'=>'Project','required_by'=>'Required by','also'=>'Also interested in','work_type'=>'Type of work','work_details'=>'Work details','message'=>'Message','page'=>'Page'];
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') reply(405, ['error' => 'POST only']);
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
@@ -66,7 +67,11 @@ if ($to !== '') {
     $body = "New submission from the website: $form\n\n";
     foreach ($fields as $k => $v) $body .= (FIELDS[$k] ?? $k) . ": $v\n";
     $headers = ["From: Nanofab Website <$from>", "Reply-To: $email", 'MIME-Version: 1.0'];
-    if ($file) {
+    $size = $file ? (int) filesize(FILES_DIR . '/' . $file['stored']) : 0;
+    if ($size > MAX_MAILED) {
+        $body .= "\nThe attached file {$file['name']} (" . round($size / 1048576, 1) . " MB) is too large to email. Download it from the dashboard: https://$host/admin/\n";
+    }
+    if ($file && $size <= MAX_MAILED) {
         $b = 'nf_' . bin2hex(random_bytes(12));
         $safe = preg_replace('/[^A-Za-z0-9._ -]/', '_', $file['name']);
         $headers[] = "Content-Type: multipart/mixed; boundary=\"$b\"";

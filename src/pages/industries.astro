@@ -3,7 +3,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/PageHero.astro';
 import Icon from '@/components/Icon.astro';
 import CTABand from '@/components/CTABand.astro';
-import SideCircuit from '@/components/SideCircuit.astro';
+import SideAurora from '@/components/SideAurora.astro';
 import { industries } from '@/data/site';
 
 const grad = ['bg-grad-deep', 'bg-grad-teal', 'bg-grad-ocean', 'bg-grad-showcase', 'bg-grad-night'];
@@ -35,7 +35,7 @@ const grad = ['bg-grad-deep', 'bg-grad-teal', 'bg-grad-ocean', 'bg-grad-showcase
   </nav>
 
   <section class="section relative isolate bg-surface-2">
-    <SideCircuit />
+    <SideAurora />
     <div class="container-x grid items-start gap-5 md:grid-cols-2">
       {industries.map((ind, i) => (
         <article id={`ind-${i}`} class:list={['ind-card trace on-dark group relative flex scroll-mt-32 flex-col overflow-hidden rounded-panel p-8 sm:p-10', grad[i % grad.length]]} data-reveal>

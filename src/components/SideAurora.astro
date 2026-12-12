@@ -1,0 +1,42 @@
+---
+/** Soft brand-coloured light over a fine dot grid, in the empty space beside the page content. */
+---
+
+<div class="pointer-events-none absolute inset-0 -z-10 hidden lg:block" aria-hidden="true">
+  <div class="aurora sticky top-0 h-dvh overflow-hidden">
+    <div class="dots absolute inset-0"></div>
+    <i class="glow glow-a"></i>
+    <i class="glow glow-b"></i>
+    <i class="glow glow-c"></i>
+    <i class="glow glow-d"></i>
+  </div>
+</div>
+
+<style>
+  /* the dots show at the edges and fade out before they reach the content */
+  .dots {
+    background-image: radial-gradient(color-mix(in srgb, var(--color-ink-600) 34%, transparent) 1.4px, transparent 1.9px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(90deg, black, transparent 20%, transparent 80%, black);
+  }
+  /* round pools of light, centred on the screen edges; gradients instead of blur filters keep scrolling smooth */
+  .glow {
+    position: absolute;
+    width: 46rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) var(--strength), transparent), transparent);
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  .glow-a { --tint: var(--color-ink-600); --strength: 42%; left: -23rem; top: -12rem; }
+  .glow-b { --tint: var(--color-signal-400); --strength: 34%; left: -23rem; bottom: -16rem; animation-delay: -6s; }
+  .glow-c { --tint: var(--color-signal-400); --strength: 34%; right: -23rem; top: -12rem; animation-delay: -10s; }
+  .glow-d { --tint: var(--color-ink-600); --strength: 42%; right: -23rem; bottom: -16rem; animation-delay: -3s; }
+  @keyframes drift {
+    from { transform: translate3d(0, -4rem, 0) scale(.9); }
+    to { transform: translate3d(0, 11rem, 0) scale(1.15); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glow { animation: none; }
+  }
+</style>

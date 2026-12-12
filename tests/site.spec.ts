@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, existsSync, writeFileSync, truncateSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dist = new URL('../dist/', import.meta.url).pathname;
@@ -82,7 +82,7 @@ test.describe('contact form', () => {
     await expect(page.locator('.form-status')).toContainText(/not connected|received/);
   });
 
-  test('rejects files over 10 MB', async ({ page }) => {
+  test('rejects files over 50 MB', async ({ page }, testInfo) => {
     await page.goto('/contact');
     await page.fill('input[name=name]', 'Test User');
     await page.fill('input[name=email]', 'test@example.com');
@@ -90,9 +90,12 @@ test.describe('contact form', () => {
     await page.selectOption('select[name=service]', { index: 1 });
     await page.fill('textarea[name=message]', 'Testing');
     await page.check('input[name=consent]');
-    await page.setInputFiles('input[type=file]', { name: 'big.zip', mimeType: 'application/zip', buffer: Buffer.alloc(11 * 1024 * 1024) });
+    const big = testInfo.outputPath('big.zip'); // Playwright only takes buffers up to 50 MB
+    writeFileSync(big, '');
+    truncateSync(big, 51 * 1024 * 1024);
+    await page.setInputFiles('input[type=file]', big);
     await page.getByRole('button', { name: 'Submit Enquiry' }).click();
-    await expect(page.locator('.form-status')).toContainText('larger than 10 MB');
+    await expect(page.locator('.form-status')).toContainText('larger than 50 MB');
   });
 });
 
@@ -240,27 +243,22 @@ test.describe('home portal features', () => {
     }
   });
 
-  test('instant quote: PCB specs pre-fill the contact form', async ({ page }) => {
-    await page.goto('/');
-    await page.locator('#qp-pcb select[name="Layers"]').selectOption('4');
-    await page.locator('#qp-pcb input[name="Width (mm)"]').fill('80');
-    await page.locator('#qp-pcb input[name="Height (mm)"]').fill('50');
-    await page.locator('#qp-pcb button').click();
-    await expect(page).toHaveURL(/\/contact\/?\?/);
+  test('contact form: type of work is optional and collects the chosen details', async ({ page }) => {
+    await page.goto('/contact/');
+    const type = page.locator('input[name=work_type]');
+    await expect(type).toHaveValue('');
+    await expect(page.locator('#work-pcb')).toBeHidden();
+    await page.locator('.work-tab[data-work=pcb]').click();
+    await page.locator('#work-pcb select[data-label=Layers]').selectOption('4');
+    await page.locator('#work-pcb input[data-label="Width (mm)"]').fill('80');
+    await expect(type).toHaveValue('PCB');
+    await expect(page.locator('input[name=work_details]')).toHaveValue(/Layers: 4.*Width \(mm\): 80/);
     await expect(page.locator('select[name=service]')).toHaveValue('PCB Design & Manufacturing');
-    await expect(page.locator('textarea[name=message]')).toHaveValue(/PCB fabrication quote request[\s\S]*Layers: 4[\s\S]*Width \(mm\): 80/);
-  });
-
-  test('instant quote: assembly tab goes to BOM upload with specs', async ({ page }) => {
-    await page.goto('/');
-    // far down the page, off-screen sections are laid out lazily: scroll there and let the layout settle before clicking
-    await page.locator('#qt-assembly').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-    await page.waitForTimeout(700);
-    await page.locator('#qt-assembly').click();
-    await expect(page.locator('#qp-assembly')).toBeVisible();
-    await page.locator('#qp-assembly button').click();
-    await expect(page).toHaveURL(/\/resources\/bom-upload\/?\?/);
-    await expect(page.locator('textarea[name=message]')).toHaveValue(/PCB assembly quote request/);
+    await page.locator('.work-tab[data-work=mechanical]').click();
+    await expect(type).toHaveValue('Mechanical Drawings');
+    await expect(page.locator('#work-pcb')).toBeHidden();
+    await page.locator('.work-tab[data-work=mechanical]').click();
+    await expect(type).toHaveValue('');
   });
 
   test('no scrolling message bar above the header', async ({ page }) => {

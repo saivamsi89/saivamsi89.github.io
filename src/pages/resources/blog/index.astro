@@ -2,21 +2,21 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/PageHero.astro';
 import Icon from '@/components/Icon.astro';
-import SideCircuit from '@/components/SideCircuit.astro';
+import SideAurora from '@/components/SideAurora.astro';
 import { getPosts, formatDate } from '@/lib/content';
 const posts = await getPosts();
 ---
 <BaseLayout title="Blogs" description="News, updates and practical notes from Nanofab Innovations on PCB design, SMT assembly, embedded systems, IoT and electronics manufacturing.">
   <PageHero
     eyebrow="Blogs"
-    title="Notes from Our Engineers"
+    title="Tech Insights from Nanofab"
     lead="Company news, product updates and practical notes on PCB design, SMT assembly, embedded systems and IoT. For long technical articles, see Engineering Insights."
     crumbs={[{ label: 'Blogs' }]}
   >
     <div class="mt-8"><a href="/resources/insights" class="btn btn-outline">Engineering Insights <Icon name="ArrowRight" class="size-4" /></a></div>
   </PageHero>
   <section class="section relative isolate bg-surface-2">
-    <SideCircuit />
+    <SideAurora />
     <div class="container-x lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-8">
       <div>
       {posts.length ? (

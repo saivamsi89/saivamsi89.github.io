@@ -2,6 +2,7 @@
 // Shared multipart enquiry form used by Contact and BOM Upload.
 // Submissions POST to PUBLIC_FORM_ENDPOINT (see .env.example).
 import Icon from './Icon.astro';
+import QuoteDetails from './QuoteDetails.astro';
 import { serviceOptions } from '@/data/site';
 
 interface Props {
@@ -13,7 +14,7 @@ const endpoint = import.meta.env.PUBLIC_FORM_ENDPOINT ?? '';
 const accept = variant === 'bom'
   ? '.xlsx,.xls,.csv,.ods,.txt,.pdf,.zip'
   : '.pdf,.zip,.rar,.7z,.png,.jpg,.jpeg,.xlsx,.xls,.csv,.doc,.docx,.step,.stp,.dxf,.txt';
-const maxMb = 10;
+const maxMb = 50; // keep in step with server/api/submit.php and .user.ini
 ---
 <form id={variant === 'bom' ? 'bom-enquiry' : 'enquiry'} class="enquiry-form card scroll-mt-32 p-6 sm:p-8" method="post" action={endpoint || undefined} enctype="multipart/form-data" data-endpoint={endpoint} data-max-mb={maxMb} data-variant={variant} novalidate>
   <input type="hidden" name="form" value={variant === 'bom' ? 'BOM Upload' : 'Contact Enquiry'} />
@@ -85,6 +86,8 @@ const maxMb = 10;
       </>
     )}
 
+    {variant === 'contact' && <QuoteDetails />}
+
     <div class="sm:col-span-2">
       <label class="field-label" for={`${variant}-desc`}>
         {variant === 'bom' ? 'Requirements & Notes' : 'Project Description'} {variant === 'contact' && <span class="text-accent-2">*</span>}
@@ -99,7 +102,7 @@ const maxMb = 10;
         <span class="icon-tile"><Icon name={variant === 'bom' ? 'FileSpreadsheet' : 'Paperclip'} class="size-5" /></span>
         <span class="text-sm"><span class="font-semibold text-accent">Choose a file</span> or drag it here</span>
         <span class="file-name text-xs text-fg-muted">
-          {variant === 'bom' ? 'Excel, CSV, ODS, PDF or ZIP' : 'PDF, ZIP, images, Gerbers (zipped), CAD or documents'} · max {maxMb} MB
+          {variant === 'bom' ? 'Excel, CSV, ODS, PDF or ZIP' : 'Excel, CSV, PDF, ZIP, images, Gerbers (zipped), CAD or documents'} · max {maxMb} MB
         </span>
         <input type="file" name="attachment" accept={accept} class="sr-only" required={variant === 'bom'} />
       </label>

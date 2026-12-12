@@ -335,8 +335,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             flash($op === 'delete' ? "$what deleted." : ($op === 'save' ? "$what saved." : 'Order changed.'));
         } elseif ($action === 'settings') {
             $tab = 'settings';
-            $mail = field('notify_email', 254);
-            if ($mail !== '' && !filter_var($mail, FILTER_VALIDATE_EMAIL)) throw new RuntimeException('That email address is not valid.');
+            $list = array_filter(array_map('trim', explode(',', field('notify_email', 1000))), 'strlen');
+            foreach ($list as $one) {
+                if (!filter_var($one, FILTER_VALIDATE_EMAIL)) throw new RuntimeException("\"$one\" is not a valid email address.");
+            }
+            $mail = implode(', ', array_unique($list));
             update_json('settings', function (array $s) use ($mail) { $s['notify_email'] = $mail; return $s; });
             flash('Saved.');
         } elseif ($action === 'password') {

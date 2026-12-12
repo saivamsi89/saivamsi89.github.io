@@ -95,10 +95,9 @@ export const quoteOptions = {
     sides: ['Top only', 'Top and bottom'],
     sourcing: ['Nanofab sources all parts', 'I will supply some parts', 'I will supply all parts'],
   },
-  stencil: {
-    type: ['Framed', 'Frameless'],
-    thickness: ['0.10 mm', '0.12 mm', '0.15 mm', 'Not sure'],
-    quantity: ['1', '2', '3–5', '5+'],
+  mechanical: {
+    type: ['Enclosure', 'Mechanical part', 'Assembly drawing', 'Other'],
+    format: ['STEP', 'DXF', 'PDF', 'Not sure'],
   },
   engineering: {
     service: ['PCB Design & Layout', 'Embedded Hardware Design', 'Firmware / Embedded Linux', 'IoT Device Development', 'End-to-End Product Development', 'Engineering Talent'],

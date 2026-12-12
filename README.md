@@ -99,7 +99,7 @@ Copy `.env.example` to `.env`, set the values, then rebuild.
 
 | Variable | Purpose |
 |---|---|
-| `PUBLIC_FORM_ENDPOINT` | Where the Contact and BOM forms POST (`multipart/form-data`, files up to 10 MB). Until set, submitting shows a "not connected yet" notice. Formspree (paid), Basin, Getform or your own API all work. |
+| `PUBLIC_FORM_ENDPOINT` | Where the Contact and BOM forms POST (`multipart/form-data`, files up to 50 MB). Until set, submitting shows a "not connected yet" notice. Formspree (paid), Basin, Getform or your own API all work. |
 | `PUBLIC_ANALYTICS` | `plausible`, `ga4`, or empty for none |
 | `PUBLIC_PLAUSIBLE_DOMAIN` / `PUBLIC_PLAUSIBLE_SRC` | Plausible: cookieless, no consent banner needed |
 | `PUBLIC_GA4_ID` | Google Analytics 4: loads **only after** the visitor accepts the cookie banner; a "Cookie settings" link appears in the footer |
