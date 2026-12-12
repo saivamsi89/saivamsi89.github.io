@@ -1,5 +1,7 @@
 ---
-import Logo from './Logo.astro';
+import { Image } from 'astro:assets';
+import logoClear from '@/assets/brand/nanofab-logo-clear.png';
+import logoLight from '@/assets/brand/nanofab-logo-light.png';
 import Icon from './Icon.astro';
 import { nav as allNav } from '@/data/site';
 import { getCaseStudies, getTeam } from '@/lib/content';
@@ -17,14 +19,15 @@ const isActive = (href: string) => href === activeHref;
 <header id="site-header" class="fixed inset-x-0 top-0 z-50 transition-colors duration-300" data-scrolled="false">
   <div class="container-x flex h-18 items-center justify-between gap-6">
     <a href="/" class="logo-link">
-      <Logo />
+      <Image src={logoClear} alt="Nanofab" widths={[200, 400, 600]} sizes="200px" loading="eager" class="logo-dark h-9 w-auto" />
+      <Image src={logoLight} alt="Nanofab" widths={[200, 400, 600]} sizes="200px" loading="eager" class="logo-light h-9 w-auto" />
       <span class="sr-only">Home</span>
     </a>
 
     <nav aria-label="Primary" class="hidden lg:block">
       <ul class="flex items-center gap-0.5 xl:gap-1">
         {nav.map((item) => (
-          <li class="group relative">
+          <li class:list={['group', (item.children?.length ?? 0) > 3 ? 'relative flex h-18 items-center' : 'relative']}>
             <a
               href={item.href}
               aria-current={isActive(item.href) ? 'page' : undefined}
@@ -33,7 +36,31 @@ const isActive = (href: string) => href === activeHref;
               {item.label}
               {item.children && <Icon name="ChevronDown" class="size-3.5 opacity-70 transition group-hover:rotate-180" />}
             </a>
-            {item.children && (
+            {item.children && (item.children.length > 3 ? (
+              <div class="mega invisible absolute top-full left-1/2 w-[37rem] -translate-x-1/2 -translate-y-1 pt-2 opacity-0 transition duration-200 ease-out group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+                <div class="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_24px_48px_-20px_rgb(17_5_43/0.4)]">
+                  <ul class="grid grid-cols-2 gap-0.5 p-2">
+                    {item.children.filter((c) => c.href.includes('#')).map((c) => (
+                      <li>
+                        <a href={c.href} class="mega-card group/card flex h-full items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-surface-2">
+                          <span class="icon-tile size-9 shrink-0 transition group-hover/card:border-signal-500 group-hover/card:bg-signal-500 group-hover/card:text-ink-950"><Icon name={c.icon ?? 'ArrowRight'} class="size-4" /></span>
+                          <span class="min-w-0">
+                            <span class="block text-[0.8125rem] leading-snug font-semibold text-fg">{c.label}</span>
+                            {c.desc && <span class="block text-xs text-fg-subtle">{c.desc}</span>}
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  <div class="flex items-center justify-between gap-4 border-t border-line bg-surface-2 px-5 py-2.5 text-xs">
+                    <a href={item.href} class="inline-flex items-center gap-1.5 font-semibold text-accent">All services <Icon name="ArrowRight" class="size-3.5" /></a>
+                    {item.children.filter((c) => !c.href.includes('#')).map((c) => (
+                      <a href={c.href} class="inline-flex items-center gap-1.5 font-semibold text-fg transition hover:text-accent"><Icon name={c.icon ?? 'ArrowRight'} class="size-3.5 text-accent" />{c.label}</a>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
               <div class="invisible absolute top-full left-1/2 w-80 -translate-x-1/2 pt-3 opacity-0 transition duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
                 <ul class="rounded-card border border-line bg-surface p-2 shadow-2xl shadow-ink-900/10">
                   {item.children.map((c) => (
@@ -46,7 +73,7 @@ const isActive = (href: string) => href === activeHref;
                   ))}
                 </ul>
               </div>
-            )}
+            ))}
           </li>
         ))}
       </ul>
@@ -87,10 +114,20 @@ const isActive = (href: string) => href === activeHref;
   </div>
 </header>
 
-<style>
-  /* Always a white bar, so the logo appears exactly as supplied. */
-  #site-header { background: var(--color-surface); box-shadow: 0 1px 0 var(--color-line); }
-  #site-header[data-scrolled='true'] { box-shadow: 0 4px 16px -8px rgb(17 5 43 / 0.25); }
+<style is:global>
+  /* Frosted glass by default: the page shows through softly and the dark logo stays readable. */
+  #site-header { background: rgb(255 255 255 / .9); backdrop-filter: blur(16px) saturate(170%); box-shadow: 0 1px 0 rgb(17 5 43 / .08); transition: background-color .35s, box-shadow .35s; }
+  #site-header[data-scrolled='true'] { box-shadow: 0 8px 24px -14px rgb(17 5 43 / .35); }
+  #site-header[data-open='true'] { background: var(--color-surface); }
+  #site-header .logo-light { display: none; }
+  /* At the top of a page with a dark banner: fully clear, white menu and logo. The soft shade keeps them readable over bright photos. */
+  body:has(main [data-hero]):not(:has(article[hidden] [data-hero])) #site-header[data-scrolled='false']:not([data-open='true']) {
+    background: linear-gradient(180deg, rgb(17 5 43 / .62), rgb(17 5 43 / .22) 70%, transparent); backdrop-filter: none; box-shadow: none;
+    .logo-dark { display: none; }
+    .logo-light { display: block; }
+    .nav-link, .menu-btn { color: rgb(255 255 255 / .9); }
+    .nav-link:hover, .nav-link.is-active, .menu-btn:hover { color: white; background: rgb(255 255 255 / .14); }
+  }
   .nav-link { color: var(--color-fg-muted); transition: color .3s, background-color .2s; }
   .nav-link:hover, .nav-link.is-active { color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 8%, transparent); }
   .menu-btn { color: var(--color-fg); transition: color .3s, background-color .2s; }

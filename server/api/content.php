@@ -8,6 +8,7 @@ echo json_encode([
     'showBuiltinSlides' => $c['showBuiltinSlides'] ?? true,
     'builtin' => (object) ($c['builtin'] ?? []),
     'video' => (object) ($c['video'] ?? []),
+    'services' => (object) ($c['services'] ?? []),
     'slides' => array_values($c['slides'] ?? []),
     'products' => array_values($c['products'] ?? []),
     'blogs' => array_values(array_filter($c['blogs'] ?? [], fn($i) => empty($i['hidden']))),

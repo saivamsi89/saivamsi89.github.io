@@ -61,6 +61,8 @@ const cta: Record<string, { label: string; href: string }> = {
             </div>
           </div>
 
+          {s.id === 'product' && <div class="svc-photo mt-10 hidden aspect-video overflow-hidden rounded-panel bg-ink-900" data-svc-photo={s.id}><img alt={s.title} class="size-full object-cover" /></div>}
+
           {s.id === 'product' ? (
             <div class="on-dark relative mt-10 overflow-hidden rounded-panel bg-ink-900 p-6 sm:p-10" data-reveal>
               <div class="bg-grid absolute inset-0 opacity-40" aria-hidden="true"></div>
@@ -105,7 +107,7 @@ const cta: Record<string, { label: string; href: string }> = {
                 {s.idealFor && <p class="mt-6 text-sm text-fg-muted"><strong class="font-semibold text-fg">Ideal for:</strong> {s.idealFor}</p>}
                 <a href={cta[s.id].href} class="btn btn-primary mt-6">{cta[s.id].label} <Icon name="ArrowRight" class="size-4" /></a>
               </div>
-              <div class="on-dark relative flex min-h-64 items-center justify-center overflow-hidden rounded-panel bg-ink-900 p-6 xl:col-span-2" data-reveal>
+              <div class="on-dark relative flex min-h-64 items-center justify-center overflow-hidden rounded-panel bg-ink-900 p-6 xl:col-span-2" data-svc-photo={s.id} data-reveal>
                 <div class="bg-grid absolute inset-0 opacity-40" aria-hidden="true"></div>
                 {servicePhoto(s.id)
                   ? <Image src={servicePhoto(s.id)!} alt={s.title} widths={[500, 800]} sizes="(min-width: 1280px) 30vw, 100vw" class="absolute inset-0 size-full object-cover" />
@@ -172,6 +174,25 @@ const cta: Record<string, { label: string; href: string }> = {
   .svc-nav a[aria-current='true'] { border-color: var(--color-signal-500); color: var(--color-fg); font-weight: 600; }
   .svc-nav a[aria-current='true'] span { color: var(--color-accent); }
 </style>
+
+<script>
+  import { loadContent, safeImage } from '@/lib/dynamic';
+  // Pictures uploaded in the dashboard replace the built-in artwork.
+  loadContent().then((content) => {
+    document.querySelectorAll<HTMLElement>('[data-svc-photo]').forEach((box) => {
+      const src = safeImage(content?.services?.[box.dataset.svcPhoto!] ?? '');
+      if (!src) return;
+      if (box.classList.contains('svc-photo')) { box.querySelector('img')!.src = src; box.classList.remove('hidden'); return; }
+      const img = document.createElement('img');
+      img.src = src; img.alt = box.closest('section')?.querySelector('h2')?.textContent ?? '';
+      img.className = 'size-full object-cover';
+      box.replaceChildren(img);
+      // the whole picture, at the shape it was cropped to, staying in view beside a long list
+      box.classList.remove('min-h-64', 'p-6');
+      box.classList.add('aspect-[4/3]', 'self-start', 'xl:sticky', 'xl:top-28');
+    });
+  });
+</script>
 
 <script>
   // Highlight the section currently in view in the sticky menu

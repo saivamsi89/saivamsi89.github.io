@@ -61,6 +61,10 @@ function save_image(string $key): ?string {
  * so every banner photo fits the banner the same way, whatever size the original was.
  */
 function save_banner_image(string $key): ?string {
+    return save_cropped_image($key, 16, 9, 1280, 720, 1920);
+}
+/** Validated photo, cropped to exactly $rw:$rh around the chosen focus and no wider than $maxW. */
+function save_cropped_image(string $key, int $rw, int $rh, int $minW, int $minH, int $maxW): ?string {
     $u = $_FILES[$key] ?? null;
     if (!$u || is_array($u['error']) || $u['error'] === UPLOAD_ERR_NO_FILE) return null;
     if ($u['error'] !== UPLOAD_ERR_OK || $u['size'] > 10 * 1024 * 1024) throw new RuntimeException('Upload failed. Images must be 10 MB or smaller.');
@@ -68,7 +72,7 @@ function save_banner_image(string $key): ?string {
     $info = @getimagesize($u['tmp_name']);
     if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) throw new RuntimeException('Please upload a JPG, PNG or WebP image.');
     [$w, $h] = $info;
-    if ($w < 1280 || $h < 720) throw new RuntimeException("This photo is {$w} × {$h} px, which is too small and would look blurry. Please use at least 1280 × 720 px (best: 1920 × 1080 px).");
+    if ($w < $minW || $h < $minH) throw new RuntimeException("This photo is {$w} × {$h} px, which is too small and would look blurry. Please use at least {$minW} × {$minH} px.");
     if ($w * $h > 40_000_000) throw new RuntimeException('Image is too large (over 40 megapixels). Please resize it.');
     ini_set('memory_limit', '512M');
     $img = @imagecreatefromstring((string) file_get_contents($u['tmp_name']));
@@ -76,11 +80,11 @@ function save_banner_image(string $key): ?string {
     // crop to 16:9; $focus says which part to keep when something has to be cut off
     $focus = ['tl' => [0, 0], 't' => [.5, 0], 'tr' => [1, 0], 'l' => [0, .5], 'c' => [.5, .5], 'r' => [1, .5], 'bl' => [0, 1], 'b' => [.5, 1], 'br' => [1, 1],
         'left' => [0, .5], 'right' => [1, .5], 'top' => [.5, 0], 'bottom' => [.5, 1]][$_POST['focus'] ?? ''] ?? [.5, .5];
-    $cw = $w; $ch = (int) round($w * 9 / 16);
-    if ($ch > $h) { $ch = $h; $cw = (int) round($h * 16 / 9); }
+    $cw = $w; $ch = (int) round($w * $rh / $rw);
+    if ($ch > $h) { $ch = $h; $cw = (int) round($h * $rw / $rh); }
     $img = imagecrop($img, ['x' => (int) round(($w - $cw) * $focus[0]), 'y' => (int) round(($h - $ch) * $focus[1]), 'width' => $cw, 'height' => $ch]);
     if (!$img) throw new RuntimeException('Could not crop that image.');
-    if (imagesx($img) > 1920) $img = imagescale($img, 1920, 1080);
+    if (imagesx($img) > $maxW) $img = imagescale($img, $maxW, (int) round($maxW * $rh / $rw));
     imagepalettetotruecolor($img);
     ensure_dirs();
     $webp = function_exists('imagewebp');
@@ -135,7 +139,7 @@ $action = $_POST['action'] ?? '';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     // a failed request returns to the page the visitor was on (the form posts to its own ?tab=… address)
-    $back = in_array($_GET['tab'] ?? '', ['banners', 'video', 'products', 'blogs', 'insights', 'enquiries', 'visitors', 'settings'], true) ? $_GET['tab'] : 'overview';
+    $back = in_array($_GET['tab'] ?? '', ['banners', 'video', 'services', 'products', 'blogs', 'insights', 'enquiries', 'visitors', 'settings'], true) ? $_GET['tab'] : 'overview';
     if (!$_POST) { flash('That upload was too large for the server. Please use a smaller file.', false); go($back); }
     if (!hash_equals(token(), (string) ($_POST['csrf'] ?? ''))) { flash('Your session expired. Please try again.', false); go($back); }
 
@@ -255,6 +259,24 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'reset_text' => "Banner $n: original words restored.",
                 default => "Banner $n saved. The website shows it now.",
             }, true, "/?banner=$n");
+        } elseif ($action === 'service_save' || $action === 'service_remove') {
+            $tab = 'services';
+            $id = field('id', 32);
+            if (!isset(SERVICE_IMAGES[$id])) throw new RuntimeException('Unknown service.');
+            [$name, $rw, $rh, $minW, $minH, $maxW] = SERVICE_IMAGES[$id];
+            $new = null;
+            if ($action === 'service_save') {
+                $new = save_cropped_image('image', $rw, $rh, $minW, $minH, $maxW);
+                if (!$new) throw new RuntimeException('Please choose a photo first.');
+            }
+            $old = null;
+            update_json('content', function (array $c) use ($id, $new, &$old) {
+                $old = $c['services'][$id] ?? null;
+                if ($new) $c['services'][$id] = $new; else unset($c['services'][$id]);
+                return $c;
+            });
+            drop_image($old);
+            flash($new ? "$name: picture saved. The website shows it now." : "$name: picture removed. The built-in artwork is back.", true, "/services#$id");
         } elseif ($action === 'video_save' || $action === 'video_delete') {
             $tab = 'video';
             $new = $action === 'video_save' ? save_video('video') : null;
@@ -382,7 +404,7 @@ if ($authed && isset($_GET['export'])) {
     exit;
 }
 
-$tab = in_array($_GET['tab'] ?? '', ['overview', 'banners', 'video', 'products', 'blogs', 'insights', 'enquiries', 'visitors', 'settings'], true) ? $_GET['tab'] : 'overview';
+$tab = in_array($_GET['tab'] ?? '', ['overview', 'banners', 'video', 'services', 'products', 'blogs', 'insights', 'enquiries', 'visitors', 'settings'], true) ? $_GET['tab'] : 'overview';
 $content = read_json('content');
 $msg = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);

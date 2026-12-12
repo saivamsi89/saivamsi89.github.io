@@ -8,7 +8,7 @@ import { heroPhoto } from '@/lib/assets';
 import { heroSlides as slides } from '@/data/home';
 const DURATION = 6500;
 ---
-<section id="hero" class="hero on-dark relative isolate overflow-hidden bg-ink-950" aria-roledescription="carousel" aria-label="Nanofab highlights" data-duration={DURATION}>
+<section id="hero" data-hero class="hero on-dark relative isolate overflow-hidden bg-ink-950" aria-roledescription="carousel" aria-label="Nanofab highlights" data-duration={DURATION}>
   <div class="track-wrap overflow-hidden">
     <div class="track flex">
       {slides.map((s, i) => {

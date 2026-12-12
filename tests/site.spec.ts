@@ -419,6 +419,16 @@ test('Services: the full capability list opens on click, each service has its ow
   for (const id of ['pcb', 'embedded', 'iot', 'robotics', 'talent']) await expect(page.locator(`#${id} .sart svg`)).toHaveCount(1);
 });
 
+test('header is clear over the banner and frosted (blurred) once scrolled', async ({ page }) => {
+  await page.goto('/');
+  const header = page.locator('#site-header');
+  await expect(header).toHaveCSS('backdrop-filter', 'none');
+  await page.mouse.wheel(0, 1500);
+  await expect(header).toHaveAttribute('data-scrolled', 'true');
+  // without the blur, page text shows sharply through the bar (the build once dropped the standard property)
+  await expect(header).toHaveCSS('backdrop-filter', /blur/);
+});
+
 test('the 3D board replaces the flat illustration when WebGL works (and the flat one stays otherwise)', async ({ page, isMobile }) => {
   test.skip(isMobile, '3D board is for tablet and desktop widths');
   test.setTimeout(90000);
@@ -501,6 +511,9 @@ test('Industries page: clicking a card opens its details underneath, without lea
   const words = await page.locator('.ind-detail').evaluateAll((els) => els.map((e) => e.textContent!.trim().split(/\s+/).length));
   expect(words).toHaveLength(20);
   expect(new Set(words)).toEqual(new Set([45])); // every card carries the same amount of text
+  // closed cards are all the same height (uneven rows were reported before)
+  const heights = await page.locator('.ind-card').evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetHeight));
+  if (page.viewportSize()!.width >= 768) expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(2); // one column on phones
   const card = page.locator('#ind-2');
   await expect(card.locator('.ind-detail')).toBeHidden();
   await card.locator('h2').click();

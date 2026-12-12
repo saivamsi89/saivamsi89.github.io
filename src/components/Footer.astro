@@ -16,7 +16,6 @@ const year = new Date().getFullYear();
     <div class="lg:col-span-5">
       <span class="inline-block bg-white px-4 py-3"><Logo /></span>
       <p class="mt-5 text-base font-semibold text-white">{site.legalName}</p>
-      <p class="mt-1 text-signal-400">{site.tagline}</p>
       <p class="mt-5 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-wider text-fg-subtle">
         {site.pillars.map((p, i) => (<>{i > 0 && <span class="text-fg-body">|</span>}<span>{p}</span></>))}
       </p>
@@ -44,7 +43,6 @@ const year = new Date().getFullYear();
   <div class="relative border-t border-white/10">
     <div class="container-x flex flex-col gap-2 py-6 text-xs sm:flex-row sm:items-center sm:justify-between">
       <p>&copy; {year} {site.legalName} All rights reserved.{site.legal.cin && <span class="ml-2 text-fg-subtle">CIN: {site.legal.cin}</span>}</p>
-      <p class="font-mono text-fg-subtle">Engineering Innovation. Enabling Possibilities.</p>
     </div>
   </div>
 </footer>

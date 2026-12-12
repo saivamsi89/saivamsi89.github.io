@@ -1,0 +1,45 @@
+---
+// Cookie illustration for the consent notice: a bitten cookie with chips on a soft glowing badge. Decorative only.
+interface Props { class?: string }
+const { class: cls = 'size-16' } = Astro.props;
+---
+<span class:list={['cookie-badge relative shrink-0', cls]} aria-hidden="true">
+  <span class="glow absolute inset-1 rounded-full"></span>
+  <svg viewBox="0 0 64 64" class="relative size-full" focusable="false">
+    <defs>
+      <radialGradient id="ck-dough" cx="36%" cy="30%" r="75%">
+        <stop offset="0" class="d1" /><stop offset=".62" class="d2" /><stop offset="1" class="d3" />
+      </radialGradient>
+      <mask id="ck-bite">
+        <rect width="64" height="64" fill="white" />
+        <g fill="black"><circle cx="52" cy="13" r="10" /><circle cx="43.5" cy="7.5" r="5.5" /><circle cx="57.5" cy="23" r="5.5" /></g>
+      </mask>
+    </defs>
+    <g mask="url(#ck-bite)">
+      <circle cx="32" cy="32" r="27" fill="url(#ck-dough)" />
+      <circle cx="32" cy="32" r="25.6" fill="none" class="rim" stroke-width="1.4" />
+    </g>
+    <g class="chips">
+      <ellipse cx="22" cy="21" rx="5.2" ry="4.6" transform="rotate(-18 22 21)" />
+      <ellipse cx="39" cy="29" rx="4.4" ry="4" />
+      <ellipse cx="21" cy="40" rx="4" ry="3.6" transform="rotate(24 21 40)" />
+      <ellipse cx="37" cy="46" rx="5" ry="4.3" transform="rotate(-10 37 46)" />
+      <circle cx="48" cy="39" r="2.4" /><circle cx="31" cy="14" r="2" /><circle cx="11.5" cy="30" r="2" />
+    </g>
+    <g class="shine"><circle cx="20.3" cy="19.3" r="1.3" /><circle cx="35.4" cy="44.2" r="1.3" /><circle cx="37.8" cy="27.6" r="1.1" /></g>
+    <g class="crumbs"><circle cx="56" cy="8" r="2.2" /><circle cx="61" cy="15" r="1.3" /><circle cx="49" cy="3.5" r="1.1" /></g>
+  </svg>
+</span>
+<style>
+  .glow { background: color-mix(in srgb, var(--color-signal-400) 28%, transparent); filter: blur(14px); }
+  .d1 { stop-color: color-mix(in srgb, var(--color-signal-300) 22%, white); }
+  .d2 { stop-color: var(--color-signal-300); }
+  .d3 { stop-color: var(--color-signal-500); }
+  .rim { stroke: color-mix(in srgb, white 35%, transparent); }
+  .chips { fill: var(--color-ink-800); }
+  .shine { fill: color-mix(in srgb, white 45%, transparent); }
+  .crumbs { fill: var(--color-signal-300); animation: crumb 3.2s ease-in-out infinite; }
+  svg { filter: drop-shadow(0 6px 10px rgb(0 0 0 / .35)); }
+  @keyframes crumb { 0%, 100% { transform: translate(0, 0); opacity: 1; } 50% { transform: translate(1.5px, -2px); opacity: .6; } }
+  @media (prefers-reduced-motion: reduce) { .crumbs { animation: none; } }
+</style>

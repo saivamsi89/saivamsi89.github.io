@@ -3,6 +3,7 @@
 // browser and (Bluehost build) logged on the server with time and policy version. Optional scripts stay off until allowed.
 // No email address is asked for here: consent is kept separate from enquiries and newsletters.
 import Icon from './Icon.astro';
+import CookieBadge from './CookieBadge.astro';
 import { CONSENT_VERSION } from '@/lib/consent';
 const endpoint = import.meta.env.PUBLIC_FORM_ENDPOINT ? '/api/consent.php' : '';
 const categories = [
@@ -17,7 +18,7 @@ const categories = [
   <div class="pointer-events-none absolute -top-16 -right-10 size-48 rounded-full bg-signal-500/20 soft-glow" aria-hidden="true"></div>
   <div class="relative max-h-[85vh] overflow-y-auto p-5 sm:p-6">
     <div class="flex items-start gap-4">
-      <span class="icon-tile hidden size-11 shrink-0 sm:flex"><Icon name="Cookie" class="size-5" /></span>
+      <CookieBadge class="hidden size-16 sm:block" />
       <div class="min-w-0">
         <p id="consent-title" class="font-display text-lg font-semibold text-white">Your privacy, your choice</p>
         <p id="consent-lead" class="mt-1 text-sm leading-relaxed">

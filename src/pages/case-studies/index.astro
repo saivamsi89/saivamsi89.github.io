@@ -9,7 +9,7 @@ const items = await getCaseStudies();
 const industries = [...new Set(items.map((c) => c.data.industry))];
 ---
 <BaseLayout title="Case Studies" description="Real electronics engineering and manufacturing projects delivered by Nanofab Innovations, from challenge and solution to result." noindex={items.length === 0}>
-  <PageHero eyebrow="Case Studies" title="Engineering in practice" lead="Selected projects: the challenge, what we built, and the results." crumbs={[{ label: 'Resources', href: '/resources' }, { label: 'Case Studies' }]} />
+  <PageHero eyebrow="Case Studies" title="Engineering in practice" lead="Selected projects: the challenge, what we built, and the results." crumbs={[{ label: 'Case Studies' }]} />
   <section class="section">
     <div class="container-x">
       {items.length > 0 ? (

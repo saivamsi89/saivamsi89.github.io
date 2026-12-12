@@ -23,8 +23,8 @@ export const heroSlides: HeroSlide[] = [
     id: 'nanofab',
     tab: 'Nanofab Innovations',
     eyebrow: 'Full-Stack Electronics Engineering & Manufacturing',
-    title: 'Engineering Innovation.',
-    accent: 'Enabling Possibilities.',
+    title: 'End-to-End SMT Line',
+    accent: 'Manufacturing Partners.',
     bullets: ['PCB design, fabrication and assembly', 'Embedded systems, firmware and IoT', 'From concept to production-ready products'],
     art: 'showcase',
     photo: 'factory-video-poster.jpg', // first frame of the video; also the picture on phones and the fallback

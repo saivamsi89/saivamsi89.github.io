@@ -80,6 +80,27 @@
     });
   });
 
+  // ---------- service pictures ----------
+  document.querySelectorAll('[data-svc]').forEach(function (card) {
+    var input = card.querySelector('input[type=file]'), focus = card.querySelector('select[name=focus]');
+    var img = card.querySelector('.svc-shot img'), empty = card.querySelector('.svc-empty'), note = card.querySelector('.pv-note');
+    var original = img.getAttribute('src') || '', min = card.dataset.min.split('x').map(Number);
+    var place = function () { img.style.objectPosition = pos(input.files[0] ? focus.value : 'c'); };
+    focus.addEventListener('change', place);
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      if (!file) { if (original) img.src = original; else img.hidden = true; if (empty) empty.hidden = !!original; say(note, ''); place(); return; }
+      var probe = new Image();
+      probe.onload = function () {
+        var small = probe.naturalWidth < min[0] || probe.naturalHeight < min[1], big = file.size > 10 * 1048576;
+        say(note, 'Preview, not saved yet: ' + probe.naturalWidth + ' × ' + probe.naturalHeight + ' px · ' + mb(file.size) + '. ' +
+          (small ? 'Too small: use at least ' + min[0] + ' × ' + min[1] + ' px.' : big ? 'Too large: the limit is 10 MB.' : 'Press “Save picture”.'), small || big ? 'bad' : 'ok');
+      };
+      probe.onerror = function () { say(note, 'That file can’t be shown as a photo. Please choose a JPG, PNG or WebP image.', 'bad'); };
+      var url = URL.createObjectURL(file); img.src = url; img.hidden = false; if (empty) empty.hidden = true; probe.src = url; place();
+    });
+  });
+
   // ---------- product photos ----------
   document.querySelectorAll('[data-pphoto]').forEach(function (wrap) {
     var input = wrap.querySelector('input[type=file]'), thumb = wrap.querySelector('.pv-thumb'), note = wrap.querySelector('.pv-note');

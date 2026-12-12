@@ -17,7 +17,7 @@ const { eyebrow, title, lead, crumbs = [], art, photo, wideArt } = Astro.props;
 const customArt = Astro.slots.has('art'); // a page can supply its own picture through <Fragment slot="art">
 const pictured = !!(art || photo || customArt);
 ---
-<section class="page-hero on-dark bg-grad-hero relative isolate overflow-hidden">
+<section data-hero class="page-hero on-dark bg-grad-hero relative isolate overflow-hidden">
   <div class="bg-grid mask-fade absolute inset-0 -z-10 opacity-50" aria-hidden="true"></div>
   {photo && (
     <div class:list={['page-photo absolute inset-y-0 right-0 -z-10 hidden lg:block', wideArt ? 'wide w-[70%]' : 'w-[58%]']} aria-hidden="true">

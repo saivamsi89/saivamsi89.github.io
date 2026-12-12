@@ -104,7 +104,7 @@
   --color-accent-2: #9ee8b4;
   --color-danger: #ff8080;
 }
-/* The header is always white (the logo needs a white background), in both themes. */
+/* The header keeps light colours in both themes (see Header.astro for its clear and frosted states). */
 #site-header {
   color-scheme: light;
   --color-surface: #ffffff;

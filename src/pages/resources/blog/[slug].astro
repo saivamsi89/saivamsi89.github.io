@@ -13,7 +13,7 @@ const { post } = Astro.props;
 const { Content } = await render(post);
 ---
 <BaseLayout title={post.data.title} description={post.data.description} noindex={post.data.draft}>
-  <PageHero eyebrow={post.data.tags.join(' · ') || 'Engineering Blog'} title={post.data.title} crumbs={[{ label: 'Resources', href: '/resources' }, { label: 'Blog', href: '/resources/blog' }, { label: 'Article' }]}>
+  <PageHero eyebrow={post.data.tags.join(' · ') || 'Engineering Blog'} title={post.data.title} crumbs={[{ label: 'Blog', href: '/resources/blog' }, { label: 'Article' }]}>
     <p class="mt-6 font-mono text-sm text-fg-subtle">{formatDate(post.data.date)} · {post.data.author}</p>
   </PageHero>
   <article class="section">

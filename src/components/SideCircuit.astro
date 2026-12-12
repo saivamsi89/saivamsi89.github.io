@@ -1,0 +1,55 @@
+---
+/** Circuit-board traces for the empty space beside the page content, with slow signals running along them. */
+const traces = [
+  'M28 0 V190 L76 238 V430 L28 478 V900',
+  'M52 0 V180 L100 228 V440 L52 488 V900',
+  'M76 0 V170 L124 218 V300 L154 330 H196',
+  'M100 330 V380 L120 400 H150',
+  'M124 900 V600 L94 570 V500 L124 470 H170',
+  'M76 900 V690 L124 642 H168',
+  'M52 90 H118 L148 120 H190',
+  'M28 700 L12 716 V900',
+];
+const pads = [[196, 330], [170, 470], [168, 642], [190, 120]];
+const signals = [traces[0], traces[1], traces[4], traces[5]];
+---
+
+<div class="pointer-events-none absolute inset-0 -z-10 hidden lg:block" aria-hidden="true">
+  <div class="sticky top-0 h-dvh overflow-hidden">
+    {['left-0', 'right-0 -scale-x-100'].map((side, s) => (
+      <svg
+        class:list={['absolute top-0 h-full w-[calc((100%-76rem)/2)] min-w-16 text-signal-500', side]}
+        viewBox="0 0 220 900"
+        preserveAspectRatio="xMinYMid slice"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <g stroke-width="1.5" opacity="0.28">
+          {traces.map((d) => <path d={d} />)}
+          {pads.map(([x, y]) => <circle cx={x + 6} cy={y} r="6" />)}
+          <rect x="150" y="378" width="44" height="44" rx="6" />
+          <path d="M160 378 V368 M172 378 V368 M184 378 V368 M160 422 V432 M172 422 V432 M184 422 V432 M194 388 H204 M194 400 H204 M194 412 H204" />
+        </g>
+        <g stroke-width="2.5">
+          {signals.map((d, i) => <path class="signal" d={d} pathLength="1000" style={`animation-delay:-${i * 2.3 + s * 1.1}s`} />)}
+        </g>
+      </svg>
+    ))}
+  </div>
+</div>
+
+<style>
+  .signal {
+    stroke-dasharray: 45 955;
+    animation: signal 9s linear infinite;
+  }
+  @keyframes signal {
+    from { stroke-dashoffset: 1000; }
+    to { stroke-dashoffset: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .signal { display: none; }
+  }
+</style>

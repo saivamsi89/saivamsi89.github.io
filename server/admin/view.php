@@ -5,6 +5,7 @@ if (!defined('ADMIN_UI')) { http_response_code(403); exit; }
 /** Inline icon (Lucide-style paths). */
 function icon(string $n): string {
     static $p = [
+        'grid' => '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
         'home' => '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
         'image' => '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
         'film' => '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18M3 7.5h4M3 12h18M3 16.5h4M17 3v18M17 7.5h4M17 16.5h4"/>',
@@ -115,16 +116,16 @@ foreach ($subs as $s) if (strtotime($s['time']) > time() - 7 * 86400) $new7++;
 $set = read_json('settings');
 $built = builtin_slides();
 $ov = $content['builtin'] ?? [];
-$titles = ['overview' => 'Overview', 'banners' => 'Home banners', 'video' => 'Home video', 'products' => 'Products', 'blogs' => 'Blogs', 'insights' => 'Engineering Insights', 'enquiries' => 'Enquiries', 'visitors' => 'Visitors & Consent', 'settings' => 'Settings'];
-$navIcons = ['overview' => 'home', 'banners' => 'image', 'video' => 'film', 'products' => 'package', 'blogs' => 'news', 'insights' => 'book', 'enquiries' => 'inbox', 'visitors' => 'chart', 'settings' => 'sliders'];
+$titles = ['overview' => 'Overview', 'banners' => 'Home banners', 'video' => 'Home video', 'services' => 'Service images', 'products' => 'Products', 'blogs' => 'Blogs', 'insights' => 'Engineering Insights', 'enquiries' => 'Enquiries', 'visitors' => 'Visitors & Consent', 'settings' => 'Settings'];
+$navIcons = ['overview' => 'home', 'banners' => 'image', 'video' => 'film', 'services' => 'grid', 'products' => 'package', 'blogs' => 'news', 'insights' => 'book', 'enquiries' => 'inbox', 'visitors' => 'chart', 'settings' => 'sliders'];
 ?>
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title><?= $authed ? e($titles[$tab]) . ' · ' : '' ?>Nanofab Dashboard</title>
-<link rel="stylesheet" href="admin.css?v=13">
-<script src="admin.js?v=4" defer></script>
+<link rel="stylesheet" href="admin.css?v=14">
+<script src="admin.js?v=5" defer></script>
 </head>
 <body>
 <?php if ($msg): ?><div class="toast <?= $msg[1] ? '' : 'bad' ?>" role="status"><?= icon($msg[1] ? 'check' : 'lock') ?><span><?= e($msg[0]) ?><?php if (!empty($msg[2])): ?><br><a class="toast-link" href="<?= e($msg[2]) ?>" target="_blank" rel="noopener">See it on your website <?= icon('link') ?></a><?php endif ?></span></div><?php endif ?>
@@ -178,6 +179,7 @@ $navIcons = ['overview' => 'home', 'banners' => 'image', 'video' => 'film', 'pro
         'overview' => 'Everything about your website at a glance.',
         'banners' => 'The five banners at the top of your home page: change each one’s photo, add a background video, edit its words or hide it.',
         'video' => 'The “See how we build” video section further down the home page.',
+        'services' => 'One picture for each service on the Services page. Services without a picture show the built-in artwork.',
         'products' => 'Products shown on the Products page of your website.',
         'blogs' => 'Normal blog posts: company news, updates and practical notes. Separate from Engineering Insights.',
         'insights' => 'Engineering Insights: long technical articles shown as picture cards, separate from the normal Blogs.',
@@ -340,6 +342,32 @@ $navIcons = ['overview' => 'home', 'banners' => 'image', 'video' => 'film', 'pro
           <div><button class="btn primary"><?= icon('check') ?>Save video</button></div>
         </form>
       </div>
+    </div>
+
+  <?php elseif ($tab === 'services'): $svc = $content['services'] ?? []; ?>
+    <div class="svc-grid">
+      <?php $n = 0; foreach (SERVICE_IMAGES as $sid => [$name, $rw, $rh, $minW, $minH]): $n++; $img = $svc[$sid] ?? ''; ?>
+        <article class="card svc-card" data-svc data-ratio="<?= $rw / $rh ?>" data-min="<?= $minW ?>x<?= $minH ?>">
+          <div class="svc-head"><span class="kicker">Service <?= sprintf('%02d', $n) ?></span><span class="pill <?= $img ? 'ok' : '' ?>"><?= $img ? 'Your picture' : 'Built-in artwork' ?></span></div>
+          <h2><?= e($name) ?></h2>
+          <div class="svc-shot" style="aspect-ratio:<?= $rw ?>/<?= $rh ?>">
+            <?php if ($img): ?><img src="<?= e($img) ?>" alt=""><?php else: ?><img alt="" hidden><span class="svc-empty"><?= icon('image') ?>No picture yet</span><?php endif ?>
+          </div>
+          <p class="pv-note" hidden></p>
+          <form method="post" enctype="multipart/form-data" class="stack">
+            <?= csrf() ?><input type="hidden" name="action" value="service_save"><input type="hidden" name="id" value="<?= e($sid) ?>">
+            <label class="drop"><span class="t"><?= icon('upload') ?><?= $img ? 'Replace the picture' : 'Choose a picture' ?></span>
+              <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required>
+              <span class="hint">JPG, PNG or WebP, at least <?= $minW ?> × <?= $minH ?> px (<?= $rw ?>:<?= $rh ?>), up to 10 MB.</span></label>
+            <label class="f">Which part to keep if it is cropped
+              <select name="focus"><option value="c">Centre</option><option value="t">Top</option><option value="b">Bottom</option><option value="l">Left side</option><option value="r">Right side</option></select></label>
+            <div><button class="btn primary"><?= icon('check') ?>Save picture</button></div>
+          </form>
+          <?php if ($img): ?>
+            <form method="post" style="margin-top:10px"><?= csrf() ?><input type="hidden" name="action" value="service_remove"><input type="hidden" name="id" value="<?= e($sid) ?>"><button class="btn sm danger"><?= icon('trash') ?>Remove picture</button></form>
+          <?php endif ?>
+        </article>
+      <?php endforeach ?>
     </div>
 
   <?php elseif ($tab === 'products'): $products = array_values($content['products'] ?? []); ?>

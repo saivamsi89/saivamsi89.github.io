@@ -5,7 +5,7 @@ const {
   title = 'Let’s build something innovative together.',
   text = 'Have a product idea, an engineering challenge or a manufacturing requirement? Our team is ready to understand your requirements.',
   primary = { label: 'Start Your Project', href: '/contact' },
-  secondary = { label: 'Upload Your BOM', href: '/resources/bom-upload' },
+  secondary,
 } = Astro.props;
 ---
 <section class="section">
@@ -21,7 +21,7 @@ const {
         </div>
         <div class="flex flex-wrap gap-3">
           <a href={primary.href} class="btn btn-primary">{primary.label}<Icon name="ArrowRight" class="size-4" /></a>
-          <a href={secondary.href} class="btn btn-outline">{secondary.label}</a>
+          {secondary && <a href={secondary.href} class="btn btn-outline">{secondary.label}</a>}
         </div>
       </div>
     </div>

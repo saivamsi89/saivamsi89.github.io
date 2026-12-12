@@ -6,6 +6,15 @@ define('SITE_ROOT', dirname(__DIR__));
 define('DATA_DIR', SITE_ROOT . '/private/data');
 define('FILES_DIR', DATA_DIR . '/files');
 define('UPLOAD_DIR', SITE_ROOT . '/uploads');
+// Services that can carry their own picture on the Services page: id => [name, ratio width, ratio height, min width, min height, max width]
+const SERVICE_IMAGES = [
+    'pcb' => ['PCB Design & Manufacturing', 4, 3, 800, 600, 1600],
+    'embedded' => ['Embedded Systems Engineering', 4, 3, 800, 600, 1600],
+    'product' => ['End-to-End Electronic Product Development', 16, 9, 1280, 720, 1920],
+    'iot' => ['IoT, AI & Intelligent Automation', 4, 3, 800, 600, 1600],
+    'robotics' => ['Robotics & Automation Engineering', 4, 3, 800, 600, 1600],
+    'talent' => ['Engineering Talent & Technical Consulting', 4, 3, 800, 600, 1600],
+];
 
 function config(): ?array {
     // A config file one level above the web root is also accepted.

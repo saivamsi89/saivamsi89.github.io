@@ -3,7 +3,6 @@
 export const site = {
   name: 'Nanofab Innovations',
   legalName: 'Nanofab Innovations Pvt. Ltd.',
-  tagline: 'Engineering Innovation. Enabling Possibilities.',
   description:
     'Nanofab Innovations is a full-stack electronics engineering and manufacturing company delivering PCB design and manufacturing, embedded systems, hardware engineering, IoT and intelligent automation.',
   pillars: ['PCB Engineering', 'Embedded Systems', 'Product Development', 'IoT & Automation'],
@@ -29,7 +28,7 @@ export const site = {
   },
 };
 
-export type NavItem = { label: string; href: string; children?: { label: string; href: string; desc?: string }[] };
+export type NavItem = { label: string; href: string; children?: { label: string; href: string; desc?: string; icon?: string }[] };
 
 export const nav: NavItem[] = [
   { label: 'Home', href: '/' },
@@ -38,30 +37,17 @@ export const nav: NavItem[] = [
     label: 'Services',
     href: '/services',
     children: [
-      { label: 'PCB Design & Manufacturing', href: '/services#pcb', desc: 'Schematic to assembled boards' },
-      { label: 'Embedded Systems Engineering', href: '/services#embedded', desc: 'Hardware, firmware, Linux' },
-      { label: 'End-to-End Product Development', href: '/services#product', desc: 'Idea to production' },
-      { label: 'IoT, AI & Intelligent Automation', href: '/services#iot', desc: 'Connected, smart systems' },
-      { label: 'Robotics & Automation', href: '/services#robotics', desc: 'Intelligent machines' },
-      { label: 'Engineering Talent & Consulting', href: '/services#talent', desc: 'Specialist engineers' },
-      { label: 'Engineering Capabilities', href: '/capabilities', desc: 'What we can build' },
+      { label: 'PCB Design & Manufacturing', href: '/services#pcb', icon: 'CircuitBoard', desc: 'Schematic to assembled boards' },
+      { label: 'Embedded Systems Engineering', href: '/services#embedded', icon: 'Cpu', desc: 'Hardware, firmware, Linux' },
+      { label: 'End-to-End Product Development', href: '/services#product', icon: 'Rocket', desc: 'Idea to production' },
+      { label: 'IoT, AI & Intelligent Automation', href: '/services#iot', icon: 'Wifi', desc: 'Connected, smart systems' },
+      { label: 'Robotics & Automation', href: '/services#robotics', icon: 'Bot', desc: 'Intelligent machines' },
+      { label: 'Engineering Talent & Consulting', href: '/services#talent', icon: 'Users', desc: 'Specialist engineers' },
+      { label: 'Engineering Capabilities', href: '/capabilities', icon: 'Wrench', desc: 'What we can build' },
     ],
   },
   { label: 'Industries', href: '/industries' },
   { label: 'Products', href: '/products' },
-  {
-    label: 'Resources',
-    href: '/resources',
-    children: [
-      { label: 'News & Updates', href: '/resources/blog', desc: 'Company news and practical notes' },
-      { label: 'Engineering Insights', href: '/resources/insights', desc: 'In-depth technical articles' },
-      { label: 'FAQ', href: '/resources/faq', desc: 'Common questions' },
-      { label: 'Case Studies', href: '/case-studies', desc: 'Projects we have delivered' },
-      { label: 'BOM Upload & Quotation', href: '/resources/bom-upload', desc: 'Get component quotes' },
-      { label: 'Infrastructure', href: '/infrastructure', desc: 'Smart street lighting' },
-      { label: 'Management Team', href: '/team', desc: 'Our leadership' },
-    ],
-  },
   { label: 'Blogs', href: '/resources/blog' },
   { label: 'Contact', href: '/contact' },
 ];
@@ -73,17 +59,14 @@ export const footerLinks = {
     { label: 'Services', href: '/services' },
     { label: 'Industries', href: '/industries' },
     { label: 'Products', href: '/products' },
-    { label: 'Resources', href: '/resources' },
     { label: 'Blogs', href: '/resources/blog' },
-    { label: 'Engineering Insights', href: '/resources/insights' },
     { label: 'Contact', href: '/contact' },
   ],
   company: [
+    { label: 'FAQ', href: '/resources/faq' },
     { label: 'Engineering Capabilities', href: '/capabilities' },
     { label: 'Case Studies', href: '/case-studies' },
-    { label: 'Infrastructure', href: '/infrastructure' },
     { label: 'Management Team', href: '/team' },
-    { label: 'BOM Upload', href: '/resources/bom-upload' },
   ],
   legal: [
     { label: 'Privacy Policy', href: '/privacy-policy' },
@@ -313,7 +296,7 @@ export const capabilities = [
   {
     icon: 'Cpu',
     title: 'Embedded Engineering Capabilities',
-    items: ['Hardware Architecture', 'Schematic Design', 'PCB Development', 'Firmware Engineering', 'Embedded Linux', 'Hardware-Software Integration'],
+    items: ['Hardware Architecture', 'Schematic Design', 'PCB Development', 'Firmware Development', 'Embedded Linux Projects', 'Hardware-Software Integration'],
   },
   {
     icon: 'Rocket',

@@ -12,7 +12,7 @@ import bodyFont from '@fontsource/poppins/files/poppins-latin-400-normal.woff2?u
 
 interface Props { title?: string; description?: string; image?: string; noindex?: boolean }
 const { title, description = site.description, image = '/og-image.png', noindex = false } = Astro.props;
-const fullTitle = title ? `${title} | ${site.name}` : `${site.name} | ${site.tagline}`;
+const fullTitle = title ? `${title} | ${site.name}` : site.name;
 // Until launch the whole site is a hidden preview: set PUBLIC_SITE_MODE=production to allow indexing.
 const preview = import.meta.env.PUBLIC_SITE_MODE !== 'production';
 const robotsNoindex = noindex || preview;
@@ -23,7 +23,6 @@ const orgLd = {
   '@type': 'Organization',
   name: site.legalName,
   url: Astro.site?.toString(),
-  slogan: site.tagline,
   description: site.description,
 };
 ---

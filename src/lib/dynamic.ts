@@ -4,7 +4,7 @@ export type DynProduct = { id: string; image: string; model?: string; name: stri
 export type DynBuiltin = Record<string, { image?: string; video?: string; videoOff?: boolean; hidden?: boolean; full?: boolean; fullCta?: boolean; title?: string; accent?: string; bullets?: string[]; buttonLabel?: string; buttonLink?: string }>;
 export type DynVideo = { file?: string; label?: string; title?: string; text?: string; button?: string; hidden?: boolean };
 export type DynInsight = { id: string; title: string; tags?: string[]; summary?: string; body: string; image?: string; date?: string };
-export type DynContent = { insights?: DynInsight[]; blogs?: DynInsight[]; showBuiltinSlides: boolean; video?: DynVideo; builtin?: DynBuiltin; slides: DynSlide[]; products: DynProduct[] };
+export type DynContent = { insights?: DynInsight[]; blogs?: DynInsight[]; showBuiltinSlides: boolean; services?: Record<string, string>; video?: DynVideo; builtin?: DynBuiltin; slides: DynSlide[]; products: DynProduct[] };
 
 export const dynamicEnabled = import.meta.env.PUBLIC_DYNAMIC === '1';
 
